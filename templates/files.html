@@ -1026,7 +1026,7 @@
                         <div class="folder-item {% if current_path == folder_path %}active{% endif %}" 
                              onclick="window.location.href='{{ url_for('list_files', folder_path=folder_path) }}'">
                             <i class="fas fa-folder folder-icon"></i>
-                            <span class="folder-name">{{ folder_path }}</span>
+                            <span class="folder-name">{{ folder_path[:18] }}</span>
                             <span class="file-count">{{ folder.files|length }}</span>
                         </div>
                     {% endif %}
