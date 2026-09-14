@@ -14,6 +14,7 @@ from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import letter, A4
 from io import BytesIO
 import time
+import threading
 from dotenv import load_dotenv
 
 # Cargar variables de entorno desde .env
@@ -54,6 +55,18 @@ if not os.path.exists(UPLOAD_FOLDER):
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB máximo
+
+# Paginación del explorador de archivos
+FILES_PER_PAGE = 50
+
+# Caché en memoria del listado del bucket (se invalida al subir, mover o eliminar)
+FILES_CACHE_TTL = 60  # segundos
+_files_cache = {'files': None, 'timestamp': 0}
+_files_cache_lock = threading.Lock()
+
+def invalidate_files_cache():
+    with _files_cache_lock:
+        _files_cache['files'] = None
 
 # Manejador de error para archivos demasiado grandes
 @app.errorhandler(413)
@@ -448,6 +461,7 @@ def upload_to_backblaze(file_path, original_filename=None, folder="certificados"
                 }
             )
         
+        invalidate_files_cache()
         logger.debug("Archivo subido exitosamente")
         logger.info(f"URL pública generada: {public_url}")
         
@@ -472,27 +486,33 @@ def list_files_in_bucket(prefix=None):
     """
     Lista todos los archivos en el bucket de Backblaze B2.
     Si se proporciona un prefijo, solo muestra los archivos que comienzan con ese prefijo.
+    El listado completo (sin prefijo) se guarda en caché durante FILES_CACHE_TTL segundos.
     """
+    if not prefix:
+        with _files_cache_lock:
+            if _files_cache['files'] is not None and time.time() - _files_cache['timestamp'] < FILES_CACHE_TTL:
+                return _files_cache['files'], None
+
     try:
         # Obtener cliente S3
         s3_client = get_s3_client()
         if not s3_client:
             return None, "Error al conectar con Backblaze B2"
-        
+
         # Parámetros para listar objetos
         params = {'Bucket': B2_BUCKET_NAME}
         if prefix:
             params['Prefix'] = prefix
-        
-        # Listar objetos
-        response = s3_client.list_objects_v2(**params)
-        
+
+        # Listar objetos recorriendo todas las páginas (S3 devuelve máximo 1000 por llamada)
+        paginator = s3_client.get_paginator('list_objects_v2')
+
         files = []
-        if 'Contents' in response:
-            for obj in response['Contents']:
+        for response in paginator.paginate(**params):
+            for obj in response.get('Contents', []):
                 # Usar solo la información básica de list_objects_v2 sin head_object
                 file_key = obj['Key']
-                
+
                 files.append({
                     'name': file_key,
                     'id': obj['ETag'].strip('"'),
@@ -500,7 +520,12 @@ def list_files_in_bucket(prefix=None):
                     'upload_timestamp': int(obj['LastModified'].timestamp() * 1000),  # Convertir a milisegundos
                     'url': f"{B2_ENDPOINT}/{B2_BUCKET_NAME}/{file_key}"
                 })
-        
+
+        if not prefix:
+            with _files_cache_lock:
+                _files_cache['files'] = files
+                _files_cache['timestamp'] = time.time()
+
         return files, None
     except Exception as e:
         error_msg = f"Error al listar archivos: {str(e)}"
@@ -627,7 +652,8 @@ def create_folder(folder_path):
             Body=b'',
             ContentType='text/plain'
         )
-        
+
+        invalidate_files_cache()
         logger.info(f"Carpeta creada: {folder_path}")
         return True, None
         
@@ -646,24 +672,24 @@ def delete_folder(folder_path):
         if not s3_client:
             return False, "Error al conectar con Backblaze B2"
         
-        # Listar todos los objetos en la carpeta
-        response = s3_client.list_objects_v2(
-            Bucket=B2_BUCKET_NAME,
-            Prefix=f"{folder_path}/"
-        )
-        
-        if 'Contents' not in response:
+        # Listar y eliminar todos los objetos de la carpeta, página por página
+        # (S3 lista y elimina como máximo 1000 objetos por llamada)
+        paginator = s3_client.get_paginator('list_objects_v2')
+        deleted_any = False
+
+        for response in paginator.paginate(Bucket=B2_BUCKET_NAME, Prefix=f"{folder_path}/"):
+            objects_to_delete = [{'Key': obj['Key']} for obj in response.get('Contents', [])]
+            if objects_to_delete:
+                s3_client.delete_objects(
+                    Bucket=B2_BUCKET_NAME,
+                    Delete={'Objects': objects_to_delete}
+                )
+                deleted_any = True
+
+        if not deleted_any:
             return False, "La carpeta no existe o está vacía"
-        
-        # Eliminar todos los objetos
-        objects_to_delete = [{'Key': obj['Key']} for obj in response['Contents']]
-        
-        if objects_to_delete:
-            s3_client.delete_objects(
-                Bucket=B2_BUCKET_NAME,
-                Delete={'Objects': objects_to_delete}
-            )
-        
+
+        invalidate_files_cache()
         logger.info(f"Carpeta eliminada: {folder_path}")
         return True, None
         
@@ -695,7 +721,8 @@ def move_file(old_path, new_path):
             Bucket=B2_BUCKET_NAME,
             Key=old_path
         )
-        
+
+        invalidate_files_cache()
         logger.info(f"Archivo movido de {old_path} a {new_path}")
         return True, None
         
@@ -719,7 +746,8 @@ def delete_file(file_name):
             Bucket=B2_BUCKET_NAME,
             Key=file_name
         )
-        
+
+        invalidate_files_cache()
         logger.info(f"Archivo {file_name} eliminado exitosamente")
         return True, None
     
@@ -1212,6 +1240,72 @@ def api_get_folders():
     
     # Devolver la estructura completa de carpetas para que el JavaScript pueda procesarla
     return jsonify({'folders': folders})
+
+def format_file_size(size):
+    if size < 1024:
+        return f"{size} B"
+    elif size < 1024 * 1024:
+        return f"{round(size / 1024, 1)} KB"
+    return f"{round(size / 1024 / 1024, 1)} MB"
+
+@app.route('/api/files')
+def api_list_files():
+    """
+    API endpoint paginado para el explorador de archivos (carga por demanda).
+    Parámetros: folder, q (búsqueda), sort (date|name), dir (asc|desc), page.
+    """
+    from flask import jsonify
+
+    folder_path = request.args.get('folder', '').strip()
+    search_term = request.args.get('q', '').strip().lower()
+    sort_type = request.args.get('sort', 'date')
+    sort_direction = request.args.get('dir', 'desc')
+    try:
+        page = max(int(request.args.get('page', 1)), 1)
+    except ValueError:
+        page = 1
+
+    folders, error = get_folders_structure()
+    if error:
+        return jsonify({'error': error}), 500
+
+    if folder_path:
+        folder = folders.get(folder_path)
+        if not folder:
+            return jsonify({'error': 'Carpeta no encontrada'}), 404
+        files = list(folder['files'])
+    else:
+        files = [file for folder in folders.values() for file in folder['files']]
+
+    if search_term:
+        files = [file for file in files if search_term in file['filename'].lower()]
+
+    reverse = sort_direction == 'desc'
+    if sort_type == 'name':
+        files.sort(key=lambda file: file['filename'].lower(), reverse=reverse)
+    else:
+        files.sort(key=lambda file: file['upload_timestamp'], reverse=reverse)
+
+    total = len(files)
+    start = (page - 1) * FILES_PER_PAGE
+    page_files = files[start:start + FILES_PER_PAGE]
+
+    return jsonify({
+        'files': [{
+            'name': file['name'],
+            'filename': file['filename'],
+            'folder': '/'.join(file['name'].split('/')[:-1]),
+            'size': format_file_size(file['size']),
+            'date': format_datetime(subtract_seconds(file['upload_timestamp'], 18000)),
+            'url': file['url'],
+            'qr_url': url_for('download_qr', file_name=file['name']),
+            'blank_url': url_for('download_blank_with_qr', file_name=file['name']),
+            'delete_url': url_for('delete_file_route', file_name=file['name'])
+        } for file in page_files],
+        'page': page,
+        'total': total,
+        'has_more': start + FILES_PER_PAGE < total
+    })
 
 if __name__ == '__main__':
     logger.info("Iniciando la aplicación Flask")
