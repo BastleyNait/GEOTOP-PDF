@@ -1,27 +1,19 @@
-# Requirements para Python 3.8 - Compatible con Windows 7
-# Versiones específicamente probadas y compatibles
+# Aplicación SaaS de certificados con QR y firma digital
+# Probado con Python 3.10 a 3.12
 
 Flask==3.0.3
 Werkzeug==3.0.4
+python-dotenv==1.0.1
 boto3==1.35.84
-qrcode==8.0
+
+# PDF y código QR
 PyPDF2==3.0.1
 reportlab==4.2.5
+qrcode==8.0
 Pillow==11.0.0
-python-dotenv==1.0.1
-requests==2.32.3
-Jinja2==3.1.4
-MarkupSafe==2.1.5
-click==8.1.7
-itsdangerous==2.2.0
-urllib3==2.2.3
-certifi==2024.8.30
-charset-normalizer==3.4.0
-idna==3.10
-botocore==1.35.84
-jmespath==1.0.1
-s3transfer==0.10.4
-six==1.16.0
-colorama==0.4.6
-pypng==0.20220715.0
-typing-extensions==4.12.2
+
+# Firma digital PAdES.
+# Si se quiere un despliegue mínimo sin firma, se pueden quitar estas dos
+# líneas: la aplicación detecta que no están y sigue funcionando sin firmar.
+pyHanko==0.25.3
+pyhanko-certvalidator==0.26.5

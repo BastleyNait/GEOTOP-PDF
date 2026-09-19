@@ -45,3 +45,5 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
+# Configuración de empresas (puede contener claves)
+tenants.json

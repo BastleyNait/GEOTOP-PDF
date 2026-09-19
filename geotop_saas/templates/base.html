@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ branding.company_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Los colores salen de la configuración de cada empresa */
+        :root {
+            --primario: {{ branding.primary_color }};
+            --acento: {{ branding.accent_color }};
+            --texto: #1a202c;
+            --texto-suave: #718096;
+            --borde: #e2e8f0;
+            --fondo: #f8fafc;
+            --panel: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--fondo);
+            color: var(--texto);
+            min-height: 100vh;
+        }
+
+        a { text-decoration: none; color: var(--acento); }
+        [hidden] { display: none !important; }
+
+        .cabecera {
+            background: var(--panel);
+            border-bottom: 1px solid var(--borde);
+        }
+
+        .cabecera-contenido {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 0.9rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .marca {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--texto);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .marca img { height: 40px; width: auto; }
+
+        .menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+        .menu a {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .menu a:hover { background: var(--fondo); }
+        .menu a.activo { background: var(--primario); color: var(--texto); }
+
+        main {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--borde);
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.6rem 1rem;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: filter 0.15s, background 0.15s;
+        }
+
+        .btn:hover { filter: brightness(0.96); }
+        .btn-primario { background: var(--acento); color: #fff; }
+        .btn-amarillo { background: var(--primario); color: var(--texto); }
+        .btn-suave { background: var(--fondo); color: #2d3748; border-color: var(--borde); }
+        .btn-peligro { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .aviso {
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            border: 1px solid transparent;
+        }
+
+        .aviso-ok { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
+        .aviso-error { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
+        .aviso-info { background: #ebf8ff; color: #2c5282; border-color: #bee3f8; }
+
+        .campo { margin-bottom: 1rem; }
+        .campo label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #2d3748;
+        }
+
+        .campo input, .campo select {
+            width: 100%;
+            padding: 0.7rem 0.8rem;
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        .campo input:focus, .campo select:focus {
+            outline: none;
+            border-color: var(--acento);
+            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.12);
+        }
+
+        @media (max-width: 600px) {
+            .cabecera-contenido, main { padding: 1rem; }
+        }
+
+        {% block estilos %}{% endblock %}
+    </style>
+</head>
+<body>
+    {% if mostrar_menu is not defined or mostrar_menu %}
+    <header class="cabecera">
+        <div class="cabecera-contenido">
+            <a class="marca" href="{{ url_for('web.index') }}">
+                {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% endif %}
+                <span>{{ branding.company_name }}</span>
+            </a>
+            <nav class="menu">
+                <a href="{{ url_for('web.index') }}" class="{% if request.endpoint == 'web.index' %}activo{% endif %}">
+                    <i class="fas fa-upload"></i> Emitir
+                </a>
+                <a href="{{ url_for('web.files') }}" class="{% if request.endpoint == 'web.files' %}activo{% endif %}">
+                    <i class="fas fa-folder-open"></i> Certificados
+                </a>
+                <a href="{{ url_for('web.settings') }}" class="{% if request.endpoint == 'web.settings' %}activo{% endif %}">
+                    <i class="fas fa-gear"></i> Ajustes
+                </a>
+                {% if tenant.auth.enabled %}
+                    <a href="{{ url_for('auth.logout') }}"><i class="fas fa-right-from-bracket"></i> Salir</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+    {% endif %}
+
+    <main>
+        {% block contenido %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -4,8 +4,18 @@
     {
       "name": "geotop",
       "runtimeExecutable": "C:/Users/schir/AppData/Local/Temp/claude/C--Users-schir-OneDrive-Escritorio-GEOTOP-PDF/c8a9f3ea-b39b-4aad-83d4-c9c8579c4003/scratchpad/venv/Scripts/python.exe",
-      "runtimeArgs": ["app.py"],
+      "runtimeArgs": [
+        "app.py"
+      ],
       "port": 8080
+    },
+    {
+      "name": "saas",
+      "runtimeExecutable": "C:/Users/schir/AppData/Local/Temp/claude/C--Users-schir-OneDrive-Escritorio-GEOTOP-PDF/c8a9f3ea-b39b-4aad-83d4-c9c8579c4003/scratchpad/venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "wsgi.py"
+      ],
+      "port": 8081
     }
   ]
 }

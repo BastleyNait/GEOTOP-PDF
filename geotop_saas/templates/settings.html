@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Ajustes - {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .ajustes { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+        .tarjeta { padding: 1.5rem; }
+        .tarjeta h2 { font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        .tarjeta h2 i { color: var(--acento); }
+        .lista { width: 100%; border-collapse: collapse; }
+        .lista th, .lista td { padding: 0.55rem 0; border-bottom: 1px solid var(--borde); text-align: left; font-size: 0.85rem; }
+        .lista th { color: var(--texto-suave); font-weight: 600; width: 45%; }
+        .lista td { word-break: break-word; }
+        .etiqueta { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .si { background: #f0fff4; color: #22543d; }
+        .no { background: #fff5f5; color: #c53030; }
+{% endblock %}
+
+{% block contenido %}
+    <div class="ajustes">
+        <section class="panel tarjeta">
+            <h2><i class="fas fa-building"></i> Empresa</h2>
+            <table class="lista">
+                <tr><th>Identificador</th><td>{{ tenant.id }}</td></tr>
+                <tr><th>Nombre</th><td>{{ branding.company_name }}</td></tr>
+                <tr><th>Dirección pública</th><td>{{ tenant.public_url or 'no configurada' }}</td></tr>
+                <tr><th>Acceso con contraseña</th>
+                    <td>
+                        {% if tenant.auth.enabled %}
+                            <span class="etiqueta si">activado</span>
+                        {% else %}
+                            <span class="etiqueta no">sin contraseña</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </table>
+        </section>
+
+        <section class="panel tarjeta">
+            <h2><i class="fas fa-qrcode"></i> Código QR</h2>
+            <table class="lista">
+                <tr><th>Posición X</th><td>{{ tenant.qr.x }} pt</td></tr>
+                <tr><th>Posición Y</th><td>{{ tenant.qr.y }} pt</td></tr>
+                <tr><th>Tamaño</th><td>{{ tenant.qr.size }} pt</td></tr>
+                <tr><th>Página</th><td>{{ 'última' if tenant.qr.page == 'last' else 'primera' }}</td></tr>
+            </table>
+            <p style="margin-top: 0.9rem; font-size: 0.8rem; color: var(--texto-suave);">
+                Cada empresa ajusta estos valores según el diseño de su certificado,
+                con las variables QR_X, QR_Y, QR_SIZE y QR_PAGE.
+            </p>
+        </section>
+
+        <section class="panel tarjeta">
+            <h2><i class="fas fa-signature"></i> Firma digital</h2>
+            <table class="lista">
+                <tr><th>Librerías instaladas</th>
+                    <td>
+                        {% if firma.disponible %}
+                            <span class="etiqueta si">sí</span>
+                        {% else %}
+                            <span class="etiqueta no">no</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr><th>Firma activada</th>
+                    <td>
+                        {% if firma.activada %}
+                            <span class="etiqueta si">sí</span>
+                        {% else %}
+                            <span class="etiqueta no">no</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if firma.certificado %}
+                    {% if firma.certificado.error %}
+                        <tr><th>Estado</th><td>{{ firma.certificado.error }}</td></tr>
+                    {% else %}
+                        <tr><th>Titular</th><td>{{ firma.certificado.subject }}</td></tr>
+                        <tr><th>Emisor</th><td>{{ firma.certificado.issuer }}</td></tr>
+                        <tr><th>Válido hasta</th><td>{{ firma.certificado.valid_until[:10] }}</td></tr>
+                    {% endif %}
+                {% endif %}
+                <tr><th>Sello de tiempo</th>
+                    <td>{{ tenant.signing.timestamp_url or 'no configurado' }}</td>
+                </tr>
+            </table>
+            {% if not firma.activada %}
+                <p style="margin-top: 0.9rem; font-size: 0.8rem; color: var(--texto-suave);">
+                    Sin firma digital el sistema funciona igual, pero el certificado no queda
+                    protegido contra alteraciones. Para activarla hace falta un certificado
+                    digital de empresa (.p12) de una entidad acreditada.
+                </p>
+            {% endif %}
+        </section>
+
+        <section class="panel tarjeta">
+            <h2><i class="fas fa-database"></i> Almacenamiento</h2>
+            <table class="lista">
+                <tr><th>Bucket</th><td>{{ tenant.storage.bucket }}</td></tr>
+                <tr><th>Servidor</th><td>{{ tenant.storage.endpoint }}</td></tr>
+                <tr><th>Carpeta por defecto</th><td>{{ tenant.storage.prefix }}</td></tr>
+            </table>
+        </section>
+    </div>
+{% endblock %}

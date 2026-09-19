@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% set mostrar_menu = false %}
+
+{% block title %}Entrar - {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .caja-login {
+            max-width: 380px;
+            margin: 8vh auto;
+            padding: 2rem;
+        }
+
+        .caja-login .marca {
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-direction: column;
+            text-align: center;
+        }
+{% endblock %}
+
+{% block contenido %}
+    <div class="panel caja-login">
+        <div class="marca">
+            {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% endif %}
+            <span>{{ branding.company_name }}</span>
+        </div>
+
+        {% if error %}
+            <div class="aviso aviso-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post">
+            <div class="campo">
+                <label for="password">Contraseña</label>
+                <input type="password" id="password" name="password" autofocus required>
+            </div>
+            <input type="hidden" name="siguiente" value="{{ siguiente }}">
+            <button type="submit" class="btn btn-primario" style="width: 100%;">Entrar</button>
+        </form>
+    </div>
+{% endblock %}

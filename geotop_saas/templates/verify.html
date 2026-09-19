@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% set mostrar_menu = false %}
+
+{% block title %}Verificación de certificado - {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .verificacion {
+            max-width: 620px;
+            margin: 4vh auto;
+            padding: 2rem;
+        }
+
+        .verificacion .marca {
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .estado {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.1rem 1.25rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .estado i { font-size: 1.9rem; }
+        .estado h2 { font-size: 1.1rem; margin-bottom: 0.15rem; }
+        .estado p { font-size: 0.85rem; opacity: 0.9; }
+
+        .estado-valido { background: #f0fff4; color: #22543d; border: 1px solid #c6f6d5; }
+        .estado-anulado { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
+        .estado-desconocido { background: #fffaf0; color: #975a16; border: 1px solid #feebc8; }
+
+        .datos { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+
+        .datos th, .datos td {
+            padding: 0.7rem 0;
+            border-bottom: 1px solid var(--borde);
+            text-align: left;
+            font-size: 0.9rem;
+            vertical-align: top;
+        }
+
+        .datos th {
+            color: var(--texto-suave);
+            font-weight: 600;
+            width: 40%;
+        }
+
+        .huella {
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 0.7rem;
+            word-break: break-all;
+            color: var(--texto-suave);
+        }
+
+        .acciones { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+        .pie {
+            margin-top: 1.5rem;
+            font-size: 0.78rem;
+            color: var(--texto-suave);
+            text-align: center;
+        }
+{% endblock %}
+
+{% block contenido %}
+    <div class="panel verificacion">
+        <div class="marca">
+            {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% endif %}
+            <span>{{ branding.company_name }}</span>
+        </div>
+
+        {% if not record %}
+            <div class="estado estado-desconocido">
+                <i class="fas fa-circle-question"></i>
+                <div>
+                    <h2>Certificado no encontrado</h2>
+                    <p>Este código no corresponde a ningún certificado emitido por {{ branding.company_name }}.</p>
+                </div>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--texto-suave);">
+                Si escaneaste el código desde un documento impreso, comunícate con la empresa
+                para confirmar su validez.
+            </p>
+        {% elif record.revoked %}
+            <div class="estado estado-anulado">
+                <i class="fas fa-circle-xmark"></i>
+                <div>
+                    <h2>Certificado anulado</h2>
+                    <p>Este certificado fue dado de baja y ya no es válido.</p>
+                </div>
+            </div>
+        {% else %}
+            <div class="estado estado-valido">
+                <i class="fas fa-circle-check"></i>
+                <div>
+                    <h2>Certificado válido</h2>
+                    <p>
+                        {% if record.signature and record.signature.signed %}
+                            Emitido y firmado digitalmente por {{ branding.company_name }}.
+                        {% else %}
+                            Emitido por {{ branding.company_name }}.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if record %}
+            <table class="datos">
+                <tr>
+                    <th>Documento</th>
+                    <td>{{ record.filename }}</td>
+                </tr>
+                <tr>
+                    <th>Código de verificación</th>
+                    <td>{{ record.id }}</td>
+                </tr>
+                <tr>
+                    <th>Fecha de emisión</th>
+                    <td>{{ record.created_at[:19].replace('T', ' ') }} UTC</td>
+                </tr>
+                {% if record.signature %}
+                <tr>
+                    <th>Firma digital</th>
+                    <td>
+                        {% if record.signature.signed %}
+                            Sí{% if record.signature.timestamped %}, con sello de tiempo{% endif %}
+                            {% if record.signature.subject %}
+                                <br><span class="huella">{{ record.signature.subject }}</span>
+                            {% endif %}
+                        {% else %}
+                            No ({{ record.signature.reason }})
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endif %}
+                {% if record.revoked and record.revoked_reason %}
+                <tr>
+                    <th>Motivo de la anulación</th>
+                    <td>{{ record.revoked_reason }}</td>
+                </tr>
+                {% endif %}
+                {% if record.sha256 %}
+                <tr>
+                    <th>Huella del archivo (SHA-256)</th>
+                    <td class="huella">{{ record.sha256 }}</td>
+                </tr>
+                {% endif %}
+            </table>
+
+            {% if file_url and not record.revoked %}
+                <div class="acciones">
+                    <a class="btn btn-primario" href="{{ file_url }}" target="_blank" rel="noopener">
+                        <i class="fas fa-file-pdf"></i> Ver el certificado
+                    </a>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <p class="pie">
+            Página de verificación de certificados de {{ branding.company_name }}.
+        </p>
+    </div>
+{% endblock %}
