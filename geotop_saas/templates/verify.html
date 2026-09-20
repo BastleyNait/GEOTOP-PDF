@@ -1,169 +1,163 @@
 {% extends "base.html" %}
+{% import "_marca.html" as marcas %}
 {% set mostrar_menu = false %}
 
-{% block title %}Verificación de certificado - {{ branding.company_name }}{% endblock %}
+{% block title %}
+    {%- if not record %}Certificado no encontrado
+    {%- elif record.revoked %}Certificado anulado
+    {%- else %}Certificado válido{% endif %} · {{ branding.company_name }}
+{% endblock %}
 
 {% block estilos %}
-        .verificacion {
-            max-width: 620px;
-            margin: 4vh auto;
-            padding: 2rem;
-        }
+        .verificacion { max-width: 540px; margin: 0 auto; padding: 4vh 1.15rem 3rem; }
 
-        .verificacion .marca {
-            justify-content: center;
-            margin-bottom: 1.5rem;
-            flex-direction: column;
-            text-align: center;
-        }
+        .emisor { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.4rem; }
+        .emisor .quien { font-size: 0.8125rem; color: var(--acero); line-height: 1.35; }
+        .emisor .quien strong { display: block; font-size: 0.9375rem; color: var(--tinta); font-weight: 600; }
 
-        .estado {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            padding: 1.1rem 1.25rem;
-            border-radius: 12px;
-            margin-bottom: 1.5rem;
-        }
+        /*  El veredicto es lo primero que tiene que leer quien escanea el QR,
+            muchas veces de pie y con el papel en la mano.                      */
+        .veredicto { border: 1px solid var(--linea); border-radius: var(--radio-grande); overflow: hidden; background: var(--superficie); }
 
-        .estado i { font-size: 1.9rem; }
-        .estado h2 { font-size: 1.1rem; margin-bottom: 0.15rem; }
-        .estado p { font-size: 0.85rem; opacity: 0.9; }
+        .veredicto-cabecera { display: flex; align-items: center; gap: 0.9rem; padding: 1.4rem 1.4rem 1.3rem; }
+        .veredicto-cabecera i { font-size: 1.75rem; flex-shrink: 0; }
+        .veredicto-cabecera h1 { font-size: 1.25rem; }
+        .veredicto-cabecera p { font-size: 0.875rem; margin-top: 0.2rem; }
 
-        .estado-valido { background: #f0fff4; color: #22543d; border: 1px solid #c6f6d5; }
-        .estado-anulado { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
-        .estado-desconocido { background: #fffaf0; color: #975a16; border: 1px solid #feebc8; }
+        .es-valido .veredicto-cabecera { background: var(--valido-fondo); color: #05593B; }
+        .es-valido .veredicto-cabecera i { color: var(--valido); }
+        .es-anulado .veredicto-cabecera { background: var(--anulado-fondo); color: #8E1B12; }
+        .es-anulado .veredicto-cabecera i { color: var(--anulado); }
+        .es-desconocido .veredicto-cabecera { background: var(--atencion-fondo); color: #7C3D06; }
+        .es-desconocido .veredicto-cabecera i { color: var(--atencion); }
 
-        .datos { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+        .veredicto-cuerpo { padding: 0.35rem 1.4rem 1.4rem; }
 
-        .datos th, .datos td {
-            padding: 0.7rem 0;
-            border-bottom: 1px solid var(--borde);
-            text-align: left;
-            font-size: 0.9rem;
-            vertical-align: top;
-        }
+        .codigo-verificacion { font-size: 0.9375rem; letter-spacing: 0.06em; }
+        .huella { font-size: 0.75rem; color: var(--acero); overflow-wrap: anywhere; line-height: 1.5; }
 
-        .datos th {
-            color: var(--texto-suave);
-            font-weight: 600;
-            width: 40%;
-        }
+        .acciones-verificacion { display: flex; gap: 0.65rem; flex-wrap: wrap; padding: 0 1.4rem 1.4rem; }
+        .acciones-verificacion .btn { flex: 1; min-width: 180px; }
 
-        .huella {
-            font-family: ui-monospace, Menlo, Consolas, monospace;
-            font-size: 0.7rem;
-            word-break: break-all;
-            color: var(--texto-suave);
-        }
+        .respaldo { margin-top: 1.5rem; text-align: center; font-size: 0.8125rem; color: var(--acero); }
+        .respaldo .firma-producto { justify-content: center; border: none; margin: 0.5rem 0 0; padding: 0; }
 
-        .acciones { display: flex; gap: 0.75rem; flex-wrap: wrap; }
-
-        .pie {
-            margin-top: 1.5rem;
-            font-size: 0.78rem;
-            color: var(--texto-suave);
-            text-align: center;
-        }
+        .sin-registro { font-size: 0.9rem; color: var(--acero); padding: 0 1.4rem 1.4rem; }
 {% endblock %}
 
 {% block contenido %}
-    <div class="panel verificacion">
-        <div class="marca">
-            {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% endif %}
-            <span>{{ branding.company_name }}</span>
+    <div class="verificacion">
+        <div class="emisor">
+            {{ marcas.logo_empresa(branding, 40) }}
+            <span class="quien">
+                <strong>{{ branding.company_name }}</strong>
+                Verificación de certificados
+            </span>
         </div>
 
         {% if not record %}
-            <div class="estado estado-desconocido">
-                <i class="fas fa-circle-question"></i>
-                <div>
-                    <h2>Certificado no encontrado</h2>
-                    <p>Este código no corresponde a ningún certificado emitido por {{ branding.company_name }}.</p>
+            <div class="veredicto es-desconocido">
+                <div class="veredicto-cabecera">
+                    <i class="fas fa-circle-question" aria-hidden="true"></i>
+                    <div>
+                        <h1>No encontramos este certificado</h1>
+                        <p>El código que escaneaste no corresponde a ningún certificado emitido por {{ branding.company_name }}.</p>
+                    </div>
                 </div>
+                <p class="sin-registro">
+                    Revisa que el código del documento esté completo y vuelve a escanearlo. Si el problema
+                    sigue, comunícate con {{ branding.company_name }} para confirmar la validez del documento.
+                </p>
             </div>
-            <p style="font-size: 0.9rem; color: var(--texto-suave);">
-                Si escaneaste el código desde un documento impreso, comunícate con la empresa
-                para confirmar su validez.
-            </p>
-        {% elif record.revoked %}
-            <div class="estado estado-anulado">
-                <i class="fas fa-circle-xmark"></i>
-                <div>
-                    <h2>Certificado anulado</h2>
-                    <p>Este certificado fue dado de baja y ya no es válido.</p>
-                </div>
-            </div>
+
         {% else %}
-            <div class="estado estado-valido">
-                <i class="fas fa-circle-check"></i>
-                <div>
-                    <h2>Certificado válido</h2>
-                    <p>
-                        {% if record.signature and record.signature.signed %}
-                            Emitido y firmado digitalmente por {{ branding.company_name }}.
-                        {% else %}
-                            Emitido por {{ branding.company_name }}.
-                        {% endif %}
-                    </p>
+            <div class="veredicto {{ 'es-anulado' if record.revoked else 'es-valido' }}">
+                <div class="veredicto-cabecera">
+                    {% if record.revoked %}
+                        <i class="fas fa-circle-xmark" aria-hidden="true"></i>
+                        <div>
+                            <h1>Certificado anulado</h1>
+                            <p>{{ branding.company_name }} dio de baja este certificado{% if record.revoked_at %} el {{ record.revoked_at|fecha_larga }}{% endif %}. Ya no es válido.</p>
+                        </div>
+                    {% else %}
+                        <i class="fas fa-circle-check" aria-hidden="true"></i>
+                        <div>
+                            <h1>Certificado válido</h1>
+                            <p>
+                                {%- if record.signature and record.signature.signed -%}
+                                    Emitido y firmado digitalmente por {{ branding.company_name }}.
+                                {%- else -%}
+                                    Emitido por {{ branding.company_name }}.
+                                {%- endif -%}
+                            </p>
+                        </div>
+                    {% endif %}
                 </div>
+
+                <div class="veredicto-cuerpo">
+                    <table class="ficha">
+                        <tbody>
+                            <tr>
+                                <th scope="row">Documento</th>
+                                <td>{{ record.filename }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Código de verificación</th>
+                                <td class="codigo-verificacion mono" translate="no">{{ record.id }}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Fecha de emisión</th>
+                                <td>{{ record.created_at|fecha_larga }}</td>
+                            </tr>
+                            {% if record.signature %}
+                                <tr>
+                                    <th scope="row">Firma digital</th>
+                                    <td>
+                                        {% if record.signature.signed %}
+                                            <span class="etiqueta etiqueta-valido">
+                                                <i class="fas fa-shield-halved" aria-hidden="true"></i> Firmado
+                                            </span>
+                                            {% if record.signature.timestamped %}
+                                                <span class="etiqueta etiqueta-neutra">Con sello de tiempo</span>
+                                            {% endif %}
+                                            {% if record.signature.subject %}
+                                                <p class="huella" style="margin-top:.4rem;">{{ record.signature.subject }}</p>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="etiqueta etiqueta-neutra">Sin firma digital</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endif %}
+                            {% if record.revoked and record.revoked_reason %}
+                                <tr>
+                                    <th scope="row">Motivo de la anulación</th>
+                                    <td>{{ record.revoked_reason }}</td>
+                                </tr>
+                            {% endif %}
+                            {% if record.sha256 %}
+                                <tr>
+                                    <th scope="row">Huella del archivo</th>
+                                    <td class="huella mono" translate="no">{{ record.sha256 }}</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if file_url and not record.revoked %}
+                    <div class="acciones-verificacion">
+                        <a class="btn btn-primario" href="{{ file_url }}" target="_blank" rel="noopener">
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i> Ver el certificado
+                        </a>
+                    </div>
+                {% endif %}
             </div>
         {% endif %}
 
-        {% if record %}
-            <table class="datos">
-                <tr>
-                    <th>Documento</th>
-                    <td>{{ record.filename }}</td>
-                </tr>
-                <tr>
-                    <th>Código de verificación</th>
-                    <td>{{ record.id }}</td>
-                </tr>
-                <tr>
-                    <th>Fecha de emisión</th>
-                    <td>{{ record.created_at[:19].replace('T', ' ') }} UTC</td>
-                </tr>
-                {% if record.signature %}
-                <tr>
-                    <th>Firma digital</th>
-                    <td>
-                        {% if record.signature.signed %}
-                            Sí{% if record.signature.timestamped %}, con sello de tiempo{% endif %}
-                            {% if record.signature.subject %}
-                                <br><span class="huella">{{ record.signature.subject }}</span>
-                            {% endif %}
-                        {% else %}
-                            No ({{ record.signature.reason }})
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endif %}
-                {% if record.revoked and record.revoked_reason %}
-                <tr>
-                    <th>Motivo de la anulación</th>
-                    <td>{{ record.revoked_reason }}</td>
-                </tr>
-                {% endif %}
-                {% if record.sha256 %}
-                <tr>
-                    <th>Huella del archivo (SHA-256)</th>
-                    <td class="huella">{{ record.sha256 }}</td>
-                </tr>
-                {% endif %}
-            </table>
-
-            {% if file_url and not record.revoked %}
-                <div class="acciones">
-                    <a class="btn btn-primario" href="{{ file_url }}" target="_blank" rel="noopener">
-                        <i class="fas fa-file-pdf"></i> Ver el certificado
-                    </a>
-                </div>
-            {% endif %}
-        {% endif %}
-
-        <p class="pie">
-            Página de verificación de certificados de {{ branding.company_name }}.
-        </p>
+        <div class="respaldo">
+            Esta página confirma en línea lo que dice el papel.
+            {{ marcas.firma_producto(marca) }}
+        </div>
     </div>
 {% endblock %}

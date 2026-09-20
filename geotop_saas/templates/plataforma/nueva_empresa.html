@@ -1,109 +1,160 @@
 {% extends "plataforma/base.html" %}
-{% block title %}Nueva empresa - Panel de plataforma{% endblock %}
-{% block estilos %}
-        h1 { font-size: 1.3rem; margin-bottom: 1.5rem; }
-        .seccion { padding: 1.5rem; margin-bottom: 1.25rem; }
-        .seccion h2 { font-size: 0.95rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-        .seccion h2 i { color: var(--acento); }
-        .ayuda { font-size: 0.78rem; color: var(--texto-suave); margin-top: -0.6rem; margin-bottom: 1rem; }
-{% endblock %}
-{% block contenido %}
-    <h1><i class="fas fa-plus"></i> Nueva empresa</h1>
 
-    {% if error %}<div class="aviso aviso-error">{{ error }}</div>{% endif %}
+{% block title %}Nueva empresa · Panel de {{ marca.name }}{% endblock %}
+
+{% block estilos %}
+        .encabezado { margin-bottom: 1.5rem; }
+        .encabezado p { color: var(--acero); font-size: 0.9375rem; margin-top: 0.25rem; max-width: 70ch; }
+        .seccion { margin-bottom: 1.25rem; }
+        .seccion h2 { display: flex; align-items: center; gap: 0.55rem; }
+        .seccion h2 i { color: var(--acero-claro); font-size: 0.9rem; }
+        .seccion .descripcion { font-size: 0.8125rem; color: var(--acero); margin-top: 0.2rem; }
+        .acciones-alta { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+{% endblock %}
+
+{% block contenido %}
+    <div class="encabezado">
+        <h1>Nueva empresa</h1>
+        <p>Al guardar, la empresa queda lista para entrar y emitir certificados: se crea su primer administrador y se comprueba que su almacenamiento responde.</p>
+    </div>
+
+    {% if error %}
+        <div class="aviso aviso-error" role="alert">
+            <i class="fas fa-circle-exclamation" aria-hidden="true"></i><span>{{ error }}</span>
+        </div>
+    {% endif %}
 
     <form method="post">
-        <section class="panel seccion">
-            <h2><i class="fas fa-building"></i> Datos de la empresa</h2>
-            <div class="fila">
-                <div class="campo">
-                    <label for="company_name">Nombre comercial</label>
-                    <input type="text" id="company_name" name="company_name" required value="{{ valores.get('company_name', '') }}" placeholder="Laboratorio ACME">
-                </div>
-                <div class="campo">
-                    <label for="id">Identificador (opcional, se genera del nombre)</label>
-                    <input type="text" id="id" name="id" value="{{ valores.get('id', '') }}" placeholder="laboratorio-acme">
-                </div>
+        <section class="tarjeta seccion">
+            <div class="tarjeta-cabecera">
+                <h2><i class="fas fa-building" aria-hidden="true"></i> Datos de la empresa</h2>
             </div>
-            <div class="fila">
-                <div class="campo">
-                    <label for="host">Dominio propio (opcional)</label>
-                    <input type="text" id="host" name="host" value="{{ valores.get('host', '') }}" placeholder="certificados.acme.com">
+            <div class="tarjeta-cuerpo">
+                <div class="fila">
+                    <div class="campo">
+                        <label for="company_name">Nombre comercial</label>
+                        <input type="text" id="company_name" name="company_name" required
+                               value="{{ valores.get('company_name', '') }}" placeholder="Laboratorio Andes…"
+                               autocomplete="organization">
+                    </div>
+                    <div class="campo">
+                        <label for="id">Identificador</label>
+                        <p class="pista">Si lo dejas vacío, se genera del nombre.</p>
+                        <input type="text" id="id" name="id" value="{{ valores.get('id', '') }}"
+                               placeholder="laboratorio-andes…" spellcheck="false" autocomplete="off">
+                    </div>
                 </div>
-                <div class="campo">
-                    <label for="public_url">Dirección pública para el QR</label>
-                    <input type="text" id="public_url" name="public_url" required value="{{ valores.get('public_url', '') }}" placeholder="https://certificados.acme.com">
+                <div class="fila">
+                    <div class="campo">
+                        <label for="host">Dominio propio</label>
+                        <p class="pista">Opcional. Por dónde entra la empresa a su panel.</p>
+                        <input type="text" id="host" name="host" value="{{ valores.get('host', '') }}"
+                               placeholder="certificados.laboratorio.com…" spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="public_url">Dirección pública</label>
+                        <p class="pista">La base del enlace que lleva cada QR.</p>
+                        <input type="url" id="public_url" name="public_url" required
+                               value="{{ valores.get('public_url', '') }}"
+                               placeholder="https://certificados.laboratorio.com…" spellcheck="false" autocomplete="off">
+                    </div>
                 </div>
+                <div class="fila">
+                    <div class="campo">
+                        <label for="plan">Plan</label>
+                        <select id="plan" name="plan">
+                            {% for id, plan in planes.items() %}
+                                <option value="{{ id }}" {{ 'selected' if valores.get('plan') == id else '' }}>
+                                    {{ plan.name }} — ${{ plan.price_monthly }} al mes
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="primary_color">Color de marca</label>
+                        <input type="color" id="primary_color" name="primary_color"
+                               value="{{ valores.get('primary_color') or '#E0A82E' }}" style="height:44px;padding:.25rem;">
+                    </div>
+                    <div class="campo">
+                        <label for="accent_color">Color de apoyo</label>
+                        <input type="color" id="accent_color" name="accent_color"
+                               value="{{ valores.get('accent_color') or '#2E5E8C' }}" style="height:44px;padding:.25rem;">
+                    </div>
+                </div>
+                <p class="pista">La empresa puede cargar su logo y ajustar sus colores desde su propio panel.</p>
             </div>
-            <div class="fila">
-                <div class="campo">
-                    <label for="plan">Plan</label>
-                    <select id="plan" name="plan">
-                        {% for id, plan in planes.items() %}
-                            <option value="{{ id }}" {{ 'selected' if valores.get('plan') == id else '' }}>{{ plan.name }} — ${{ plan.price_monthly }}/mes</option>
-                        {% endfor %}
-                    </select>
+        </section>
+
+        <section class="tarjeta seccion">
+            <div class="tarjeta-cabecera">
+                <h2><i class="fas fa-database" aria-hidden="true"></i> Almacenamiento</h2>
+                <p class="descripcion">Cada empresa guarda sus certificados en su propio bucket, separado del resto. Crea uno en Backblaze&nbsp;B2, Cloudflare&nbsp;R2 o AWS&nbsp;S3 y pega aquí sus credenciales.</p>
+            </div>
+            <div class="tarjeta-cuerpo">
+                <div class="fila">
+                    <div class="campo">
+                        <label for="storage_bucket">Bucket</label>
+                        <input type="text" id="storage_bucket" name="storage_bucket" required
+                               value="{{ valores.get('storage_bucket', '') }}" spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="storage_endpoint">Servidor</label>
+                        <input type="url" id="storage_endpoint" name="storage_endpoint" required
+                               value="{{ valores.get('storage_endpoint', '') }}"
+                               placeholder="https://s3.us-east-005.backblazeb2.com…" spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="storage_region">Región</label>
+                        <input type="text" id="storage_region" name="storage_region" required
+                               value="{{ valores.get('storage_region', '') }}" placeholder="us-east-005…"
+                               spellcheck="false" autocomplete="off">
+                    </div>
                 </div>
-                <div class="campo">
-                    <label for="primary_color">Color principal</label>
-                    <input type="color" id="primary_color" name="primary_color" value="{{ valores.get('primary_color') or '#FFD760' }}" style="height: 46px;">
-                </div>
-                <div class="campo">
-                    <label for="accent_color">Color de acento</label>
-                    <input type="color" id="accent_color" name="accent_color" value="{{ valores.get('accent_color') or '#4A6FA5' }}" style="height: 46px;">
+                <div class="fila">
+                    <div class="campo">
+                        <label for="storage_access_key_id">Clave de acceso</label>
+                        <input type="text" id="storage_access_key_id" name="storage_access_key_id" required
+                               value="{{ valores.get('storage_access_key_id', '') }}" spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="storage_secret_access_key">Clave secreta</label>
+                        <input type="password" id="storage_secret_access_key" name="storage_secret_access_key" required
+                               spellcheck="false" autocomplete="off">
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="panel seccion">
-            <h2><i class="fas fa-database"></i> Almacenamiento (bucket S3 compatible)</h2>
-            <p class="ayuda">Crea antes un bucket para esta empresa en Backblaze B2, Cloudflare R2 o AWS S3, y pega aquí sus credenciales.</p>
-            <div class="fila">
-                <div class="campo">
-                    <label for="storage_bucket">Bucket</label>
-                    <input type="text" id="storage_bucket" name="storage_bucket" required value="{{ valores.get('storage_bucket', '') }}">
-                </div>
-                <div class="campo">
-                    <label for="storage_endpoint">Endpoint</label>
-                    <input type="text" id="storage_endpoint" name="storage_endpoint" required value="{{ valores.get('storage_endpoint', '') }}" placeholder="https://s3.us-east-005.backblazeb2.com">
-                </div>
-                <div class="campo">
-                    <label for="storage_region">Región</label>
-                    <input type="text" id="storage_region" name="storage_region" required value="{{ valores.get('storage_region', '') }}" placeholder="us-east-005">
-                </div>
+        <section class="tarjeta seccion">
+            <div class="tarjeta-cabecera">
+                <h2><i class="fas fa-user-shield" aria-hidden="true"></i> Administrador inicial</h2>
+                <p class="descripcion">Con esta cuenta la empresa entra por primera vez y crea al resto de su equipo.</p>
             </div>
-            <div class="fila">
-                <div class="campo">
-                    <label for="storage_access_key_id">Access Key ID</label>
-                    <input type="text" id="storage_access_key_id" name="storage_access_key_id" required value="{{ valores.get('storage_access_key_id', '') }}">
-                </div>
-                <div class="campo">
-                    <label for="storage_secret_access_key">Secret Access Key</label>
-                    <input type="password" id="storage_secret_access_key" name="storage_secret_access_key" required>
+            <div class="tarjeta-cuerpo">
+                <div class="fila">
+                    <div class="campo">
+                        <label for="admin_name">Nombre</label>
+                        <input type="text" id="admin_name" name="admin_name" required
+                               value="{{ valores.get('admin_name', '') }}" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="admin_email">Correo</label>
+                        <input type="email" id="admin_email" name="admin_email" required
+                               value="{{ valores.get('admin_email', '') }}" spellcheck="false" autocomplete="off">
+                    </div>
+                    <div class="campo">
+                        <label for="admin_password">Contraseña inicial</label>
+                        <p class="pista">Al menos 8 caracteres.</p>
+                        <input type="password" id="admin_password" name="admin_password" required
+                               minlength="8" spellcheck="false" autocomplete="new-password">
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="panel seccion">
-            <h2><i class="fas fa-user-shield"></i> Administrador inicial</h2>
-            <p class="ayuda">Con esta cuenta la empresa entra por primera vez y puede crear al resto de su equipo.</p>
-            <div class="fila">
-                <div class="campo">
-                    <label for="admin_name">Nombre</label>
-                    <input type="text" id="admin_name" name="admin_name" required value="{{ valores.get('admin_name', '') }}">
-                </div>
-                <div class="campo">
-                    <label for="admin_email">Correo</label>
-                    <input type="email" id="admin_email" name="admin_email" required value="{{ valores.get('admin_email', '') }}">
-                </div>
-                <div class="campo">
-                    <label for="admin_password">Contraseña inicial</label>
-                    <input type="password" id="admin_password" name="admin_password" required minlength="8">
-                </div>
-            </div>
-        </section>
-
-        <button type="submit" class="btn btn-primario"><i class="fas fa-check"></i> Dar de alta la empresa</button>
-        <a class="btn btn-suave" href="{{ url_for('plataforma.panel') }}">Cancelar</a>
+        <div class="acciones-alta">
+            <button type="submit" class="btn btn-primario">Dar de alta la empresa</button>
+            <a class="btn btn-suave" href="{{ url_for('plataforma.panel') }}">Cancelar</a>
+        </div>
     </form>
 {% endblock %}

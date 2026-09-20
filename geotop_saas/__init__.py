@@ -15,7 +15,7 @@ import os
 
 from flask import Flask, g, render_template, request, session
 
-from .config import load_tenants, resolve_tenant, resolve_tenant_with_state
+from .config import load_tenants, platform_brand, resolve_tenant, resolve_tenant_with_state
 from .storage import CachedStorage
 
 logger = logging.getLogger(__name__)
@@ -86,6 +86,7 @@ def create_app():
         g.tenant = tenant
         g.storage = storage
         g.tenant_has_users = bool(estado["users"])
+        g.tenant_overrides = estado["overrides"]
         g.user = None
 
         if session.get("tenant_id") == tenant.id:
@@ -97,6 +98,37 @@ def create_app():
                 )
         return None
 
+    # Las fechas se guardan en UTC y se muestran en la hora local de la empresa.
+    # Los nombres de los meses van escritos a mano: locale.setlocale no es
+    # fiable en Windows, que es donde corre el servidor propio.
+    MESES = (
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    )
+
+    def _a_local(valor):
+        from datetime import datetime, timedelta
+
+        if not valor:
+            return None
+        try:
+            momento = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return momento + timedelta(hours=int(os.getenv("TIMEZONE_OFFSET_HOURS", "-5")))
+
+    @app.template_filter("fecha_larga")
+    def _fecha_larga(valor):
+        momento = _a_local(valor)
+        if not momento:
+            return "—"
+        return f"{momento.day} de {MESES[momento.month - 1]} de {momento.year}, {momento:%H:%M}"
+
+    @app.template_filter("fecha_corta")
+    def _fecha_corta(valor):
+        momento = _a_local(valor)
+        return f"{momento:%d/%m/%Y %H:%M}" if momento else "—"
+
     @app.context_processor
     def _inject_tenant():
         tenant = getattr(g, "tenant", None)
@@ -104,6 +136,8 @@ def create_app():
             "tenant": tenant,
             "branding": tenant.branding if tenant else None,
             "current_user": getattr(g, "user", None),
+            # Marca del producto: firma el panel y respalda la página de verificación
+            "marca": platform_brand(),
         }
 
     from .auth import bp as auth_bp

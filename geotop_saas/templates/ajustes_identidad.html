@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% import "_marca.html" as marcas %}
+
+{% block title %}Identidad · {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .identidad { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.5rem; align-items: start; }
+
+        .logo-actual {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 1.1rem; margin-bottom: 1.1rem;
+            border: 1px solid var(--linea); border-radius: var(--radio);
+            background: var(--papel);
+        }
+        .logo-actual .detalle { flex: 1; min-width: 0; font-size: 0.8125rem; color: var(--acero); }
+        .logo-actual .detalle strong { display: block; font-size: 0.875rem; color: var(--tinta); }
+
+        .zona-logo {
+            display: block; width: 100%;
+            border: 1.5px dashed var(--linea); border-radius: var(--radio);
+            background: #FCFDFD; padding: 1.5rem; text-align: center; cursor: pointer;
+            transition: border-color .13s ease, background-color .13s ease;
+        }
+        .zona-logo:hover, .zona-logo.encima { border-color: var(--acento); background: var(--info-fondo); }
+        .zona-logo i { font-size: 1.3rem; color: var(--acero-claro); display: block; margin-bottom: 0.5rem; }
+        .zona-logo strong { display: block; font-size: 0.875rem; }
+        .zona-logo span { font-size: 0.8125rem; color: var(--acero); }
+
+        .elegido { margin-top: 0.8rem; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Vista previa: el rail y la página de verificación, como los ve el cliente */
+        .previsualizacion { position: sticky; top: 1.5rem; }
+        .marco-previo { padding: 1rem; border-bottom: 1px solid var(--linea-suave); }
+        .marco-previo:last-child { border-bottom: none; }
+        .marco-titulo { font-size: 0.8125rem; color: var(--acero); margin-bottom: 0.6rem; }
+
+        .previo-rail {
+            background: var(--grafito); border-radius: var(--radio); padding: 0.9rem;
+            display: flex; align-items: center; gap: 0.65rem; color: #fff; font-weight: 600; font-size: 0.875rem;
+        }
+        .previo-rail .nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .previo-verificacion {
+            border: 1px solid var(--linea); border-radius: var(--radio); overflow: hidden; background: var(--superficie);
+        }
+        .previo-verificacion .emisor { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem; font-size: 0.8125rem; }
+        .previo-verificacion .estado {
+            background: var(--valido-fondo); color: #05593B;
+            padding: 0.7rem 0.8rem; font-size: 0.8125rem; font-weight: 600;
+            display: flex; align-items: center; gap: 0.5rem;
+            border-top: 1px solid var(--linea-suave);
+        }
+
+        .previo-botones { display: flex; gap: 0.5rem; padding-top: 0.2rem; }
+
+        @media (max-width: 1040px) {
+            .identidad { grid-template-columns: 1fr; }
+            .previsualizacion { position: static; }
+        }
+{% endblock %}
+
+{% block contenido %}
+    <div class="encabezado-pagina">
+        <div>
+            <h1>Identidad</h1>
+            <p>Tu logo y tus colores aparecen en el panel, en la pantalla de acceso y en la página que ven tus clientes al escanear el QR.</p>
+        </div>
+    </div>
+
+    <div class="identidad">
+        <form method="post" action="{{ url_for('web.ajustes_identidad_guardar') }}" enctype="multipart/form-data">
+            <section class="tarjeta" style="margin-bottom:1.25rem;">
+                <div class="tarjeta-cabecera">
+                    <h2><i class="fas fa-image" aria-hidden="true"></i> Logo de la empresa</h2>
+                </div>
+                <div class="tarjeta-cuerpo">
+                    <div class="logo-actual">
+                        {{ marcas.logo_empresa(branding, 48) }}
+                        <span class="detalle">
+                            {% if branding.logo_url %}
+                                <strong>Logo cargado</strong>
+                                Se muestra en todas las pantallas de tu empresa.
+                            {% else %}
+                                <strong>Sin logo todavía</strong>
+                                Mientras tanto se usan las iniciales de la empresa.
+                            {% endif %}
+                        </span>
+                        {% if branding.logo_url %}
+                            <button type="submit" name="quitar_logo" value="1" class="btn btn-suave btn-chico">Quitar</button>
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="zona-logo" id="zonaLogo">
+                        <i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                        <strong>Arrastra tu logo aquí o haz clic para elegirlo</strong>
+                        <span>PNG, JPG, WEBP o SVG, hasta 1&nbsp;MB. Se ve mejor con fondo transparente.</span>
+                    </button>
+                    <input type="file" id="logo" name="logo" accept=".png,.jpg,.jpeg,.webp,.svg"
+                           aria-label="Archivo del logo" hidden>
+                    <p class="elegido" id="elegido" hidden>
+                        <i class="fas fa-file-image" aria-hidden="true"></i>
+                        <span id="nombreElegido"></span>
+                    </p>
+                </div>
+            </section>
+
+            <section class="tarjeta" style="margin-bottom:1.25rem;">
+                <div class="tarjeta-cabecera">
+                    <h2><i class="fas fa-swatchbook" aria-hidden="true"></i> Nombre y colores</h2>
+                </div>
+                <div class="tarjeta-cuerpo">
+                    <div class="campo">
+                        <label for="company_name">Nombre de la empresa</label>
+                        <input type="text" id="company_name" name="company_name" maxlength="80"
+                               value="{{ branding.company_name }}" autocomplete="organization">
+                    </div>
+
+                    <div class="fila">
+                        <div class="campo">
+                            <label for="primary_color">Color de marca</label>
+                            <p class="pista">Botones principales y acentos.</p>
+                            <input type="color" id="primary_color" name="primary_color" value="{{ branding.primary_color }}">
+                        </div>
+                        <div class="campo">
+                            <label for="accent_color">Color de apoyo</label>
+                            <p class="pista">Enlaces y acciones secundarias.</p>
+                            <input type="color" id="accent_color" name="accent_color" value="{{ branding.accent_color }}">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <button type="submit" class="btn btn-primario">Guardar cambios</button>
+        </form>
+
+        <aside class="tarjeta previsualizacion">
+            <div class="tarjeta-cabecera">
+                <h2>Cómo se ve</h2>
+            </div>
+
+            <div class="marco-previo">
+                <p class="marco-titulo">En el panel de tu equipo</p>
+                <div class="previo-rail">
+                    <span id="previoLogoRail">{{ marcas.logo_empresa(branding, 28) }}</span>
+                    <span class="nombre" id="previoNombreRail">{{ branding.company_name }}</span>
+                </div>
+                <div class="previo-botones" style="margin-top:.7rem;">
+                    <span class="btn btn-marca btn-chico" id="previoBotonMarca">Emitir certificado</span>
+                    <span class="btn btn-primario btn-chico" id="previoBotonAcento">Guardar</span>
+                </div>
+            </div>
+
+            <div class="marco-previo">
+                <p class="marco-titulo">En la página que ve tu cliente al escanear el QR</p>
+                <div class="previo-verificacion">
+                    <div class="emisor">
+                        <span id="previoLogoVerificacion">{{ marcas.logo_empresa(branding, 30) }}</span>
+                        <span>
+                            <strong id="previoNombreVerificacion">{{ branding.company_name }}</strong><br>
+                            <span style="color:var(--acero);">Verificación de certificados</span>
+                        </span>
+                    </div>
+                    <div class="estado">
+                        <i class="fas fa-circle-check" aria-hidden="true"></i> Certificado válido
+                    </div>
+                </div>
+                <p style="font-size:.75rem;color:var(--acero);margin-top:.7rem;">
+                    Tu marca es la que ve tu cliente. {{ marca.name }} firma abajo como respaldo del sistema.
+                </p>
+            </div>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const zona = document.getElementById('zonaLogo');
+        const entrada = document.getElementById('logo');
+        const elegido = document.getElementById('elegido');
+        const nombreElegido = document.getElementById('nombreElegido');
+
+        function mostrarElegido(archivo) {
+            if (!archivo) return;
+            nombreElegido.textContent = archivo.name + ' — se aplicará al guardar';
+            elegido.hidden = false;
+        }
+
+        zona.addEventListener('click', () => entrada.click());
+        entrada.addEventListener('change', () => mostrarElegido(entrada.files[0]));
+
+        ['dragenter', 'dragover'].forEach(evento => {
+            zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.add('encima'); });
+        });
+        ['dragleave', 'drop'].forEach(evento => {
+            zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.remove('encima'); });
+        });
+        zona.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                entrada.files = e.dataTransfer.files;
+                mostrarElegido(entrada.files[0]);
+            }
+        });
+
+        // Vista previa viva del nombre y los colores
+        const nombre = document.getElementById('company_name');
+        nombre.addEventListener('input', () => {
+            const valor = nombre.value || 'Tu empresa';
+            document.getElementById('previoNombreRail').textContent = valor;
+            document.getElementById('previoNombreVerificacion').textContent = valor;
+        });
+
+        document.getElementById('primary_color').addEventListener('input', function () {
+            document.getElementById('previoBotonMarca').style.background = this.value;
+        });
+        document.getElementById('accent_color').addEventListener('input', function () {
+            document.getElementById('previoBotonAcento').style.background = this.value;
+        });
+    })();
+</script>
+{% endblock %}

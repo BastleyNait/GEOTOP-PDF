@@ -87,10 +87,37 @@ class AuthConfig:
 
 @dataclass(frozen=True)
 class BrandingConfig:
-    company_name: str = "Gestor de certificados"
-    logo_url: str = "/static/img/logo.svg"
-    primary_color: str = "#FFD760"
-    accent_color: str = "#4A6FA5"
+    """
+    Marca de la empresa que emite los certificados.
+
+    Sin logo cargado no se muestra ninguno: la interfaz dibuja un monograma
+    con las iniciales de la empresa. Antes, el valor por defecto era el logo
+    de GEOTOP, así que toda empresa nueva arrancaba con la marca de otra.
+    """
+    company_name: str = "Certificados"
+    logo_url: str = ""
+    primary_color: str = "#E0A82E"
+    accent_color: str = "#2E5E8C"
+
+
+@dataclass(frozen=True)
+class PlatformBrand:
+    """
+    Marca del producto. Firma el panel y, sobre todo, la página de
+    verificación: para quien escanea el QR es el respaldo de que el
+    certificado lo emitió un sistema y no un PDF suelto.
+    """
+    name: str = "Certinube"
+    tagline: str = "Certificados en la nube"
+    url: str = ""
+
+
+def platform_brand():
+    return PlatformBrand(
+        name=_env("PLATFORM_BRAND_NAME", "Certinube"),
+        tagline=_env("PLATFORM_BRAND_TAGLINE", "Certificados en la nube"),
+        url=_env("PLATFORM_BRAND_URL", ""),
+    )
 
 
 @dataclass(frozen=True)
@@ -173,10 +200,10 @@ def tenant_from_env(tenant_id=None):
         password_hash=_env("ADMIN_PASSWORD_HASH"),
     )
     branding = BrandingConfig(
-        company_name=_env("COMPANY_NAME", "Gestor de certificados"),
-        logo_url=_env("COMPANY_LOGO_URL", "/static/img/logo.svg"),
-        primary_color=_env("COMPANY_PRIMARY_COLOR", "#FFD760"),
-        accent_color=_env("COMPANY_ACCENT_COLOR", "#4A6FA5"),
+        company_name=_env("COMPANY_NAME", "Certificados"),
+        logo_url=_env("COMPANY_LOGO_URL", ""),
+        primary_color=_env("COMPANY_PRIMARY_COLOR", "#E0A82E"),
+        accent_color=_env("COMPANY_ACCENT_COLOR", "#2E5E8C"),
     )
     return Tenant(
         id=tenant_id or _env("TENANT_ID", "default"),
@@ -247,7 +274,7 @@ def tenant_state(tenant, storage):
     from . import users  # import diferido: evita un ciclo de imports
 
     estado = {
-        "overrides": storage.get_json("_config/overrides.json") or {},
+        "overrides": storage.get_json(OVERRIDES_KEY) or {},
         "users": users.list_users(storage),
     }
     with _tenant_state_lock:
@@ -259,6 +286,22 @@ def invalidate_tenant_state(tenant_id):
     """Se llama tras guardar ajustes o cambiar usuarios, para que se vean sin esperar el TTL."""
     with _tenant_state_lock:
         _tenant_state_cache.pop(tenant_id, None)
+
+
+OVERRIDES_KEY = "_config/overrides.json"
+
+
+def save_overrides(storage, tenant_id, cambios):
+    """
+    Guarda ajustes hechos desde el panel (posición del QR, marca, logo) sobre
+    los que ya estaban, y los deja visibles de inmediato.
+    """
+    actuales = storage.get_json(OVERRIDES_KEY) or {}
+    for seccion, valores in cambios.items():
+        actuales.setdefault(seccion, {}).update(valores)
+    storage.put_json(OVERRIDES_KEY, actuales)
+    invalidate_tenant_state(tenant_id)
+    return actuales
 
 
 def resolve_tenant_with_state(tenant, storage):

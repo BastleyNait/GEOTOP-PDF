@@ -1,0 +1,45 @@
+{#
+  Marcas del sistema.
+
+  Conviven dos: la de la empresa que emite los certificados (la que ve su
+  cliente) y la del producto. La de la empresa manda en el encabezado; la del
+  producto firma discretamente abajo y en la página de verificación, que es
+  donde funciona como respaldo de confianza.
+#}
+
+{% macro simbolo_producto(tamano=28) -%}
+<svg width="{{ tamano }}" height="{{ tamano }}" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+    <rect x="9.25" y="4.25" width="19.5" height="19.5" rx="5.25" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="15.5" y="10.5" width="7" height="7" rx="2" fill="var(--marca-punto, #E0A82E)"/>
+    <path d="M2.5 9.5h4M2.5 16h4M2.5 22.5h4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+</svg>
+{%- endmacro %}
+
+{#  Logo de la empresa. Sin logo cargado se dibuja un monograma con sus
+    iniciales: nunca se muestra el logo de otra empresa por defecto. #}
+{% macro logo_empresa(branding, tamano=40) -%}
+    {%- if branding.logo_url -%}
+        <img src="{{ branding.logo_url }}" alt="{{ branding.company_name }}"
+             width="{{ tamano }}" height="{{ tamano }}"
+             style="width:auto;height:{{ tamano }}px;max-width:{{ (tamano * 4)|int }}px;object-fit:contain;">
+    {%- else -%}
+        {%- set palabras = branding.company_name.split() -%}
+        {%- set iniciales = (palabras[0][:1] + (palabras[1][:1] if palabras|length > 1 else ''))|upper -%}
+        <span class="monograma" aria-hidden="true"
+              style="width:{{ tamano }}px;height:{{ tamano }}px;font-size:{{ (tamano * 0.4)|round|int }}px;">{{ iniciales }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{#  Firma del producto: "Certinube". En la página de verificación es el sello
+    de confianza para quien escanea el QR; en el panel es una firma discreta. #}
+{% macro firma_producto(marca, enlace=true, tamano=20) -%}
+    {%- set contenido -%}
+        {{ simbolo_producto(tamano) }}
+        <span class="firma-producto-texto" translate="no">{{ marca.name }}</span>
+    {%- endset -%}
+    {%- if enlace and marca.url -%}
+        <a class="firma-producto" href="{{ marca.url }}" target="_blank" rel="noopener">{{ contenido }}</a>
+    {%- else -%}
+        <span class="firma-producto">{{ contenido }}</span>
+    {%- endif -%}
+{%- endmacro %}

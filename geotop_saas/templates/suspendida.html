@@ -1,19 +1,36 @@
 {% extends "base.html" %}
+{% import "_marca.html" as marcas %}
 {% set mostrar_menu = false %}
 
-{% block title %}Cuenta suspendida - {{ branding.company_name }}{% endblock %}
+{% block title %}Cuenta suspendida · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
-        .caja { max-width: 460px; margin: 10vh auto; padding: 2.5rem; text-align: center; }
-        .caja i { font-size: 2.5rem; color: #c53030; margin-bottom: 1rem; }
-        .caja h1 { font-size: 1.2rem; margin-bottom: 0.6rem; }
-        .caja p { color: var(--texto-suave); font-size: 0.9rem; }
+        .suspension { max-width: 440px; margin: 0 auto; padding: 10vh 1.25rem 3rem; text-align: center; }
+        .suspension .marca-empresa { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; margin-bottom: 1.75rem; }
+        .suspension .caja { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-grande); padding: 2rem 1.6rem; }
+        .suspension i { font-size: 1.6rem; color: var(--atencion); margin-bottom: 0.9rem; }
+        .suspension h1 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+        .suspension p { color: var(--acero); font-size: 0.9rem; }
+        .suspension .firma-producto { justify-content: center; border: none; margin-top: 1.75rem; padding: 0; }
 {% endblock %}
 
 {% block contenido %}
-    <div class="panel caja">
-        <i class="fas fa-triangle-exclamation"></i>
-        <h1>Cuenta suspendida</h1>
-        <p>El acceso de {{ branding.company_name }} está temporalmente suspendido. Si crees que es un error, comunícate con el administrador del servicio.</p>
+    <div class="suspension">
+        <div class="marca-empresa">
+            {{ marcas.logo_empresa(branding, 44) }}
+            <span style="font-weight:600;">{{ branding.company_name }}</span>
+        </div>
+
+        <div class="caja">
+            <i class="fas fa-circle-pause" aria-hidden="true"></i>
+            <h1>El acceso está suspendido</h1>
+            <p>
+                La cuenta de {{ branding.company_name }} está temporalmente suspendida. Los certificados
+                ya emitidos siguen verificándose con normalidad. Comunícate con el administrador del
+                servicio para reactivar el acceso.
+            </p>
+        </div>
+
+        {{ marcas.firma_producto(marca) }}
     </div>
 {% endblock %}

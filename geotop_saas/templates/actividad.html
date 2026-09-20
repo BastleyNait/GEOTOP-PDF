@@ -1,99 +1,106 @@
 {% extends "base.html" %}
 
-{% block title %}Actividad - {{ branding.company_name }}{% endblock %}
+{% block title %}Actividad · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
-        .cabecera-seccion { margin-bottom: 1.25rem; }
-        .cabecera-seccion h1 { font-size: 1.3rem; }
-        .cabecera-seccion p { color: var(--texto-suave); font-size: 0.85rem; margin-top: 0.2rem; }
+        .registro { max-width: 900px; }
 
-        .evento { display: flex; gap: 0.9rem; padding: 0.9rem 1.1rem; border-bottom: 1px solid #f1f5f9; align-items: flex-start; }
+        .evento { display: flex; gap: 0.9rem; padding: 0.9rem 1.3rem; border-bottom: 1px solid var(--linea-suave); align-items: flex-start; }
         .evento:last-child { border-bottom: none; }
-        .icono-evento { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.85rem; margin-top: 0.1rem; }
-        .ico-emitido { background: #f0fff4; color: #22543d; }
-        .ico-anulado { background: #fff5f5; color: #c53030; }
-        .ico-reactivado { background: #ebf8ff; color: #2c5282; }
-        .ico-eliminado { background: #fff5f5; color: #c53030; }
-        .ico-sesion { background: #edf2f7; color: #4a5568; }
-        .ico-usuario { background: #fef3c7; color: #b45309; }
-        .ico-ajustes { background: #ebf8ff; color: #2c5282; }
-        .ico-facturacion { background: #f0fff4; color: #22543d; }
 
-        .evento-texto { flex: 1; min-width: 0; }
-        .evento-texto strong { color: var(--texto); }
-        .evento-detalle { font-size: 0.8rem; color: var(--texto-suave); margin-top: 0.15rem; }
-        .evento-fecha { font-size: 0.76rem; color: var(--texto-suave); white-space: nowrap; margin-top: 0.15rem; }
+        .marca-evento {
+            width: 32px; height: 32px; border-radius: var(--radio-chico);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; font-size: 0.8125rem; margin-top: 0.1rem;
+        }
+        .evento-emitido { background: var(--valido-fondo); color: var(--valido); }
+        .evento-anulado, .evento-eliminado { background: var(--anulado-fondo); color: var(--anulado); }
+        .evento-usuario { background: var(--atencion-fondo); color: var(--atencion); }
+        .evento-ajustes, .evento-reactivado, .evento-facturacion { background: var(--info-fondo); color: var(--acento); }
+        .evento-sesion { background: var(--linea-suave); color: var(--acero); }
 
-        .vacio { text-align: center; padding: 3rem; color: var(--texto-suave); }
+        .evento-texto { flex: 1; min-width: 0; font-size: 0.9rem; }
+        .evento-texto strong { font-weight: 600; }
+        .evento-detalle { font-size: 0.8125rem; color: var(--acero); margin-top: 0.15rem; overflow-wrap: anywhere; }
+        .evento-fecha { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; margin-top: 0.15rem; }
+
+        @media (max-width: 620px) {
+            .evento { flex-wrap: wrap; }
+            .evento-fecha { width: 100%; padding-left: 2.9rem; margin-top: 0; }
+        }
 {% endblock %}
 
 {% block contenido %}
-    <div class="cabecera-seccion">
-        <h1>Registro de actividad</h1>
-        <p>Quién subió, quién anuló y cuándo. Se guardan los últimos meses de movimientos.</p>
+    <div class="encabezado-pagina">
+        <div>
+            <h1>Actividad</h1>
+            <p>Quién emitió, quién anuló y cuándo. Se guardan los movimientos de los últimos meses.</p>
+        </div>
     </div>
 
-    <div class="panel">
+    <div class="tarjeta registro">
         {% if not eventos %}
             <div class="vacio">
-                <i class="fas fa-clock-rotate-left" style="font-size: 2rem; margin-bottom: 0.75rem; display: block;"></i>
-                Todavía no hay actividad registrada.
+                <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                <h3>Todavía no hay movimientos</h3>
+                <p>Aquí aparecerá cada certificado emitido o anulado, con el nombre de quien lo hizo.</p>
             </div>
         {% else %}
             {% for evento in eventos %}
                 {% set accion = evento.action %}
-                <div class="evento">
-                    <div class="icono-evento
-                        {% if accion == 'certificado.emitido' %}ico-emitido
-                        {% elif accion == 'certificado.anulado' %}ico-anulado
-                        {% elif accion == 'certificado.reactivado' %}ico-reactivado
-                        {% elif accion == 'certificado.eliminado' %}ico-eliminado
-                        {% elif accion in ('sesion.inicio', 'sesion.cierre') %}ico-sesion
-                        {% elif accion.startswith('usuario.') %}ico-usuario
-                        {% elif accion.startswith('ajustes.') %}ico-ajustes
-                        {% elif accion.startswith('facturacion.') %}ico-facturacion
-                        {% else %}ico-sesion{% endif %}">
-                        <i class="fas
-                            {% if accion == 'certificado.emitido' %}fa-qrcode
-                            {% elif accion == 'certificado.anulado' %}fa-ban
-                            {% elif accion == 'certificado.reactivado' %}fa-rotate-left
-                            {% elif accion == 'certificado.eliminado' %}fa-trash
-                            {% elif accion == 'sesion.inicio' %}fa-right-to-bracket
-                            {% elif accion == 'sesion.cierre' %}fa-right-from-bracket
-                            {% elif accion.startswith('usuario.') %}fa-user
-                            {% elif accion.startswith('ajustes.') %}fa-sliders
-                            {% elif accion.startswith('facturacion.') %}fa-credit-card
-                            {% else %}fa-circle-info{% endif %}"></i>
-                    </div>
+                {% if accion == 'certificado.emitido' %}
+                    {% set tipo, icono = 'emitido', 'fa-qrcode' %}
+                {% elif accion == 'certificado.anulado' %}
+                    {% set tipo, icono = 'anulado', 'fa-ban' %}
+                {% elif accion == 'certificado.reactivado' %}
+                    {% set tipo, icono = 'reactivado', 'fa-rotate-left' %}
+                {% elif accion == 'certificado.eliminado' %}
+                    {% set tipo, icono = 'eliminado', 'fa-trash' %}
+                {% elif accion.startswith('usuario.') %}
+                    {% set tipo, icono = 'usuario', 'fa-user' %}
+                {% elif accion.startswith('ajustes.') %}
+                    {% set tipo, icono = 'ajustes', 'fa-sliders' %}
+                {% elif accion.startswith('facturacion.') %}
+                    {% set tipo, icono = 'facturacion', 'fa-credit-card' %}
+                {% elif accion == 'sesion.inicio' %}
+                    {% set tipo, icono = 'sesion', 'fa-right-to-bracket' %}
+                {% else %}
+                    {% set tipo, icono = 'sesion', 'fa-circle-info' %}
+                {% endif %}
+
+                <article class="evento">
+                    <span class="marca-evento evento-{{ tipo }}" aria-hidden="true">
+                        <i class="fas {{ icono }}"></i>
+                    </span>
                     <div class="evento-texto">
-                        <div>
+                        <p>
                             <strong>{{ evento.user_name or 'Sistema' }}</strong>
-                            {% if accion == 'certificado.emitido' %} emitió un certificado
-                            {% elif accion == 'certificado.anulado' %} anuló un certificado
-                            {% elif accion == 'certificado.reactivado' %} reactivó un certificado
-                            {% elif accion == 'certificado.eliminado' %} eliminó un certificado
-                            {% elif accion == 'sesion.inicio' %} inició sesión
-                            {% elif accion == 'sesion.cierre' %} cerró sesión
-                            {% elif accion == 'usuario.creado' %} creó al usuario {{ evento.target }}
-                            {% elif accion == 'usuario.activado' %} activó al usuario {{ evento.target }}
-                            {% elif accion == 'usuario.desactivado' %} desactivó al usuario {{ evento.target }}
-                            {% elif accion == 'usuario.rol_cambiado' %} cambió el rol de {{ evento.target }} a {{ evento.rol }}
-                            {% elif accion == 'ajustes.qr_actualizado' %} ajustó la posición del QR
-                            {% elif accion == 'facturacion.activada' %} activó el plan {{ evento.plan }}
-                            {% elif accion == 'facturacion.actualizada' %} actualizó la facturación ({{ evento.estado }})
-                            {% else %} {{ accion }}
-                            {% endif %}
-                        </div>
-                        {% if evento.filename or evento.target or evento.reason %}
-                            <div class="evento-detalle">
-                                {% if evento.filename %}{{ evento.filename }}{% endif %}
-                                {% if accion in ('certificado.eliminado',) and evento.target %}{{ evento.target }}{% endif %}
-                                {% if evento.reason %} · Motivo: {{ evento.reason }}{% endif %}
-                            </div>
+                            {%- if accion == 'certificado.emitido' %} emitió un certificado
+                            {%- elif accion == 'certificado.anulado' %} anuló un certificado
+                            {%- elif accion == 'certificado.reactivado' %} reactivó un certificado
+                            {%- elif accion == 'certificado.eliminado' %} eliminó un certificado
+                            {%- elif accion == 'sesion.inicio' %} inició sesión
+                            {%- elif accion == 'sesion.cierre' %} cerró sesión
+                            {%- elif accion == 'usuario.creado' %} agregó a {{ evento.target }}
+                            {%- elif accion == 'usuario.activado' %} le devolvió el acceso a {{ evento.target }}
+                            {%- elif accion == 'usuario.desactivado' %} le quitó el acceso a {{ evento.target }}
+                            {%- elif accion == 'usuario.rol_cambiado' %} cambió el rol de {{ evento.target }} a {{ evento.rol }}
+                            {%- elif accion == 'ajustes.qr_actualizado' %} ajustó la posición del QR
+                            {%- elif accion == 'ajustes.identidad_actualizada' %} actualizó la identidad de la empresa
+                            {%- elif accion == 'facturacion.activada' %} activó el plan {{ evento.plan }}
+                            {%- elif accion == 'facturacion.actualizada' %} actualizó la facturación ({{ evento.estado }})
+                            {%- else %} {{ accion }}{% endif -%}
+                        </p>
+                        {% if evento.filename or evento.reason or (accion == 'certificado.eliminado' and evento.target) %}
+                            <p class="evento-detalle">
+                                {%- if evento.filename %}{{ evento.filename }}{% endif -%}
+                                {%- if accion == 'certificado.eliminado' and evento.target %}{{ evento.target }}{% endif -%}
+                                {%- if evento.reason %} — motivo: {{ evento.reason }}{% endif -%}
+                            </p>
                         {% endif %}
                     </div>
-                    <div class="evento-fecha">{{ evento.at[:16].replace('T', ' ') }} UTC</div>
-                </div>
+                    <time class="evento-fecha" datetime="{{ evento.at }}">{{ evento.at|fecha_corta }}</time>
+                </article>
             {% endfor %}
         {% endif %}
     </div>

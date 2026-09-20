@@ -1,118 +1,188 @@
 {% extends "base.html" %}
 
-{% block title %}Emitir certificado - {{ branding.company_name }}{% endblock %}
+{% block title %}Emitir certificado · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
-        .emision { max-width: 760px; margin: 0 auto; padding: 2rem; }
-        .emision h1 { font-size: 1.4rem; margin-bottom: 0.3rem; }
-        .emision .intro { color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 1.5rem; }
+        .emision { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
 
         .zona {
-            border: 2px dashed var(--borde);
-            border-radius: 14px;
-            padding: 2.5rem 1.5rem;
+            border: 1.5px dashed var(--linea);
+            border-radius: var(--radio);
+            background: #FCFDFD;
+            padding: 2.75rem 1.5rem;
             text-align: center;
             cursor: pointer;
-            transition: border-color 0.15s, background 0.15s;
+            transition: border-color .13s ease, background-color .13s ease;
         }
+        .zona:hover, .zona.encima { border-color: var(--acento); background: var(--info-fondo); }
+        .zona i { font-size: 1.6rem; color: var(--acero-claro); margin-bottom: 0.75rem; display: block; }
+        .zona strong { display: block; font-size: 0.9375rem; margin-bottom: 0.25rem; }
+        .zona span { color: var(--acero); font-size: 0.875rem; }
 
-        .zona:hover, .zona.encima { border-color: var(--acento); background: #f7fbff; }
-        .zona i { font-size: 2.5rem; color: var(--primario); margin-bottom: 0.75rem; }
-        .zona p { color: var(--texto-suave); font-size: 0.9rem; }
-        .zona strong { display: block; color: var(--texto); margin-bottom: 0.3rem; }
-
-        .archivos { list-style: none; margin: 1.25rem 0; }
-
+        .archivos { list-style: none; margin-top: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
         .archivo {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.7rem 0.9rem;
-            border: 1px solid var(--borde);
-            border-radius: 10px;
-            margin-bottom: 0.5rem;
-            font-size: 0.88rem;
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.7rem 0.85rem;
+            border: 1px solid var(--linea);
+            border-radius: var(--radio-chico);
+            font-size: 0.875rem;
         }
-
+        .archivo .icono { color: var(--anulado); }
         .archivo .nombre { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .archivo .peso { color: var(--texto-suave); font-size: 0.78rem; white-space: nowrap; }
-        .archivo .quitar { background: none; border: none; color: #c53030; cursor: pointer; font-size: 0.9rem; }
+        .archivo .peso { color: var(--acero); font-size: 0.8125rem; white-space: nowrap; }
+        .archivo .quitar { background: none; border: none; color: var(--acero); cursor: pointer; padding: 0.25rem 0.4rem; border-radius: var(--radio-chico); }
+        .archivo .quitar:hover { color: var(--anulado); background: var(--anulado-fondo); }
 
-        .marca-qr {
-            font-size: 0.7rem;
-            font-weight: 700;
-            color: #975a16;
-            background: #fffaf0;
-            border: 1px solid #feebc8;
-            padding: 0.1rem 0.5rem;
-            border-radius: 999px;
-            white-space: nowrap;
+        .opciones { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-top: 1.3rem; }
+        .opciones .campo { flex: 1; min-width: 200px; margin-bottom: 0; }
+
+        .barra { height: 5px; background: var(--linea-suave); border-radius: 999px; overflow: hidden; margin-top: 1.2rem; }
+        .barra span { display: block; height: 100%; width: 0; background: var(--acento); transition: width .25s ease; }
+
+        /* Resultado */
+        .resultado-codigo {
+            display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap;
+            padding: 0.9rem 1rem; margin-bottom: 1.1rem;
+            background: var(--valido-fondo); border: 1px solid #BCE3D1; border-radius: var(--radio);
+        }
+        .resultado-codigo .etiqueta-campo { font-size: 0.8125rem; color: #05593B; }
+        .resultado-codigo .valor { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; color: #05593B; }
+
+        .enlace-verificacion {
+            display: block; padding: 0.7rem 0.85rem; margin-bottom: 1.1rem;
+            background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            font-size: 0.8125rem; overflow-wrap: anywhere;
         }
 
-        .fila { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
-        .fila .campo { flex: 1; min-width: 200px; margin-bottom: 0; }
+        .acciones-resultado { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 
-        .barra { height: 6px; background: var(--borde); border-radius: 999px; overflow: hidden; margin-top: 1rem; }
-        .barra span { display: block; height: 100%; width: 0; background: var(--acento); transition: width 0.2s; }
+        /* Panel lateral: lo que el sistema le agrega al documento */
+        .paso { display: flex; gap: 0.8rem; padding: 0.85rem 0; border-bottom: 1px solid var(--linea-suave); }
+        .paso:last-child { border-bottom: none; }
+        .paso i { color: var(--acero-claro); margin-top: 0.2rem; width: 1rem; text-align: center; flex-shrink: 0; }
+        .paso strong { display: block; font-size: 0.875rem; font-weight: 600; }
+        .paso span { font-size: 0.8125rem; color: var(--acero); }
 
-        .resultado { margin-top: 1.5rem; padding: 1.25rem; border-radius: 12px; background: #f0fff4; border: 1px solid #c6f6d5; }
-        .resultado h2 { font-size: 1rem; color: #22543d; margin-bottom: 0.75rem; }
-        .resultado .enlace { font-size: 0.85rem; word-break: break-all; margin-bottom: 1rem; display: block; }
-        .resultado .acciones { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+        .uso-plan { padding: 1rem 1.3rem; border-top: 1px solid var(--linea-suave); font-size: 0.8125rem; color: var(--acero); }
+        .uso-plan strong { color: var(--tinta); }
+
+        @media (max-width: 960px) {
+            .emision { grid-template-columns: 1fr; }
+        }
 {% endblock %}
 
 {% block contenido %}
-    <div class="panel emision">
-        <h1>Emitir certificado</h1>
-        <p class="intro">
-            Sube el PDF del certificado. El sistema le estampa el código QR{% if tenant.signing.enabled %},
-            lo firma digitalmente{% endif %} y lo deja disponible para consultarlo en línea.
-        </p>
-
-        <div id="aviso" class="aviso aviso-error" hidden></div>
-
-        <div class="zona" id="zona">
-            <i class="fas fa-file-arrow-up"></i>
-            <strong>Arrastra el PDF aquí o haz clic para elegirlo</strong>
-            <p>Si subes varios, se combinan en un solo certificado y el QR va sobre el primero.</p>
-            <input type="file" id="entrada" accept="application/pdf" multiple hidden>
+    <div class="encabezado-pagina">
+        <div>
+            <h1>Emitir certificado</h1>
+            <p>Sube el PDF del certificado. Te devolvemos el mismo documento con su código QR{% if tenant.signing.enabled %} y firmado digitalmente{% endif %}, listo para entregar.</p>
         </div>
+    </div>
 
-        <ul class="archivos" id="listaArchivos"></ul>
+    <div class="emision">
+        <section class="tarjeta">
+            <div class="tarjeta-cuerpo">
+                <div id="aviso" class="aviso aviso-error" role="alert" hidden>
+                    <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                    <span id="avisoTexto"></span>
+                </div>
 
-        <div class="fila" id="opciones" hidden>
-            <div class="campo">
-                <label for="carpeta">Carpeta de destino</label>
-                <select id="carpeta"></select>
+                <div id="pasoSubida">
+                    <button type="button" class="zona" id="zona" style="width:100%;">
+                        <i class="fas fa-file-arrow-up" aria-hidden="true"></i>
+                        <strong>Arrastra el PDF aquí o haz clic para elegirlo</strong>
+                        <span>Si subes varios, se combinan en un solo certificado y el QR va sobre el primero.</span>
+                    </button>
+                    <input type="file" id="entrada" accept="application/pdf" multiple
+                           aria-label="Archivos PDF del certificado" hidden>
+
+                    <ul class="archivos" id="listaArchivos"></ul>
+
+                    <div class="opciones" id="opciones" hidden>
+                        <div class="campo">
+                            <label for="carpeta">Carpeta de destino</label>
+                            <select id="carpeta" name="carpeta"></select>
+                        </div>
+                        <button type="button" class="btn btn-marca" id="botonEmitir">
+                            <i class="fas fa-qrcode" aria-hidden="true"></i> Emitir certificado
+                        </button>
+                    </div>
+
+                    <div class="barra" id="barra" hidden>
+                        <span id="progreso" role="progressbar" aria-label="Avance de la emisión"
+                              aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
+                    </div>
+                </div>
+
+                <div id="resultado" hidden>
+                    <div class="resultado-codigo">
+                        <span class="etiqueta-campo">Código de verificación</span>
+                        <span class="valor mono" id="codigoCertificado" translate="no"></span>
+                    </div>
+
+                    <p style="font-size:.875rem;color:var(--acero);margin-bottom:.4rem;">
+                        Esta es la dirección que abre el QR impreso:
+                    </p>
+                    <a class="enlace-verificacion mono" id="enlaceVerificacion" target="_blank" rel="noopener"></a>
+
+                    <div class="acciones-resultado">
+                        <a class="btn btn-primario" id="verCertificado" target="_blank" rel="noopener">
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i> Ver el certificado
+                        </a>
+                        <a class="btn btn-suave" id="descargarQr">
+                            <i class="fas fa-qrcode" aria-hidden="true"></i> Descargar el QR
+                        </a>
+                        <a class="btn btn-suave" id="descargarBlanco">
+                            <i class="fas fa-print" aria-hidden="true"></i> PDF para imprimir encima
+                        </a>
+                        <button type="button" class="btn btn-suave" id="otro">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Emitir otro
+                        </button>
+                    </div>
+                </div>
             </div>
-            <button class="btn btn-amarillo" id="botonEmitir">
-                <i class="fas fa-qrcode"></i> Emitir certificado
-            </button>
-        </div>
+        </section>
 
-        <div class="barra" id="barra" hidden><span id="progreso"></span></div>
-
-        <div class="resultado" id="resultado" hidden>
-            <h2><i class="fas fa-circle-check"></i> Certificado emitido</h2>
-            <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">
-                Enlace de verificación que contiene el QR:
-            </p>
-            <a class="enlace" id="enlaceVerificacion" target="_blank" rel="noopener"></a>
-            <div class="acciones">
-                <a class="btn btn-primario" id="verCertificado" target="_blank" rel="noopener">
-                    <i class="fas fa-file-pdf"></i> Ver el certificado
-                </a>
-                <a class="btn btn-suave" id="descargarQr">
-                    <i class="fas fa-qrcode"></i> Descargar QR
-                </a>
-                <a class="btn btn-suave" id="descargarBlanco">
-                    <i class="fas fa-print"></i> PDF con QR para imprimir encima
-                </a>
-                <button class="btn btn-suave" id="otro">
-                    <i class="fas fa-plus"></i> Emitir otro
-                </button>
+        <aside class="tarjeta">
+            <div class="tarjeta-cabecera">
+                <h2>Qué se le agrega</h2>
             </div>
-        </div>
+            <div class="tarjeta-cuerpo" style="padding-top:.3rem;padding-bottom:.3rem;">
+                <div class="paso">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i>
+                    <div>
+                        <strong>Código QR de verificación</strong>
+                        <span>Cualquiera puede comprobar el certificado escaneándolo, sin tener cuenta.</span>
+                    </div>
+                </div>
+                <div class="paso">
+                    <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                    <div>
+                        <strong>Firma digital</strong>
+                        <span>
+                            {%- if tenant.signing.enabled -%}
+                                Activa{% if tenant.signing.timestamp_url %}, con sello de tiempo que acredita la fecha{% endif %}.
+                            {%- else -%}
+                                Sin activar. Se activa cargando el certificado digital de la empresa.
+                            {%- endif -%}
+                        </span>
+                    </div>
+                </div>
+                <div class="paso">
+                    <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                    <div>
+                        <strong>Registro a tu nombre</strong>
+                        <span>Queda asentado que {{ current_user.name if current_user else 'este equipo' }} emitió el certificado.</span>
+                    </div>
+                </div>
+            </div>
+            {% if uso and uso.plan.max_certificados_mes %}
+                <p class="uso-plan">
+                    <strong>{{ uso.certificados_usados }}</strong> de {{ uso.plan.max_certificados_mes }} certificados este mes
+                    · plan {{ uso.plan.name }}
+                </p>
+            {% endif %}
+        </aside>
     </div>
 {% endblock %}
 
@@ -127,18 +197,23 @@
     const lista = document.getElementById('listaArchivos');
     const opciones = document.getElementById('opciones');
     const aviso = document.getElementById('aviso');
+    const avisoTexto = document.getElementById('avisoTexto');
     const barra = document.getElementById('barra');
     const progreso = document.getElementById('progreso');
     const resultado = document.getElementById('resultado');
+    const pasoSubida = document.getElementById('pasoSubida');
     const botonEmitir = document.getElementById('botonEmitir');
 
     function mostrarError(mensaje) {
-        aviso.textContent = mensaje;
+        avisoTexto.textContent = mensaje;
         aviso.hidden = false;
     }
 
-    function limpiarError() {
-        aviso.hidden = true;
+    function limpiarError() { aviso.hidden = true; }
+
+    function avanzar(porcentaje) {
+        progreso.style.width = porcentaje + '%';
+        progreso.setAttribute('aria-valuenow', Math.round(porcentaje));
     }
 
     function tamano(bytes) {
@@ -148,18 +223,19 @@
     }
 
     function pintarLista() {
-        lista.innerHTML = '';
+        lista.textContent = '';
         seleccionados.forEach((archivo, indice) => {
             const item = document.createElement('li');
             item.className = 'archivo';
 
             const icono = document.createElement('i');
-            icono.className = 'fas fa-file-pdf';
-            icono.style.color = '#e53e3e';
+            icono.className = 'fas fa-file-pdf icono';
+            icono.setAttribute('aria-hidden', 'true');
 
             const nombre = document.createElement('span');
             nombre.className = 'nombre';
             nombre.textContent = archivo.name;
+            nombre.title = archivo.name;
 
             const peso = document.createElement('span');
             peso.className = 'peso';
@@ -169,7 +245,7 @@
 
             if (indice === 0 && seleccionados.length > 1) {
                 const marca = document.createElement('span');
-                marca.className = 'marca-qr';
+                marca.className = 'etiqueta etiqueta-atencion';
                 marca.textContent = 'lleva el QR';
                 item.appendChild(marca);
             }
@@ -177,8 +253,8 @@
             const quitar = document.createElement('button');
             quitar.className = 'quitar';
             quitar.type = 'button';
-            quitar.title = 'Quitar';
-            quitar.innerHTML = '<i class="fas fa-times"></i>';
+            quitar.setAttribute('aria-label', 'Quitar ' + archivo.name);
+            quitar.innerHTML = '<i class="fas fa-xmark" aria-hidden="true"></i>';
             quitar.addEventListener('click', () => {
                 seleccionados.splice(indice, 1);
                 pintarLista();
@@ -195,7 +271,7 @@
         limpiarError();
         const pdfs = Array.from(archivos).filter(a => a.type === 'application/pdf' || a.name.toLowerCase().endsWith('.pdf'));
         if (pdfs.length !== archivos.length) {
-            mostrarError('Solo se aceptan archivos PDF.');
+            mostrarError('Solo se aceptan archivos PDF. Exporta el documento como PDF y vuelve a intentarlo.');
         }
         seleccionados = seleccionados.concat(pdfs);
         pintarLista();
@@ -212,10 +288,9 @@
     });
     zona.addEventListener('drop', e => agregar(e.dataTransfer.files));
 
-    // Carpetas disponibles
     async function cargarCarpetas() {
         const selector = document.getElementById('carpeta');
-        selector.innerHTML = '';
+        selector.textContent = '';
         try {
             const datos = await (await fetch('/api/carpetas')).json();
             const nombres = (datos.folders || []).map(c => c.name);
@@ -235,8 +310,8 @@
         }
     }
 
-    // Sube un archivo directo al bucket con la URL firmada.
-    // Se usa XMLHttpRequest porque permite mostrar el avance de la subida.
+    // El navegador sube directo al bucket con una URL firmada: el archivo no
+    // pasa por el servidor, así que no lo frena el límite de tamaño de petición.
     function subirAlBucket(archivo, url, alAvanzar) {
         return new Promise((resolve, reject) => {
             const peticion = new XMLHttpRequest();
@@ -247,15 +322,13 @@
             });
             peticion.onload = () => {
                 if (peticion.status >= 200 && peticion.status < 300) resolve();
-                else reject(new Error('El bucket rechazó la subida (' + peticion.status + ')'));
+                else reject(new Error('El almacenamiento rechazó la subida (' + peticion.status + ')'));
             };
             peticion.onerror = () => reject(new Error('No se pudo conectar con el almacenamiento'));
             peticion.send(archivo);
         });
     }
 
-    // Camino preferido: el navegador sube directo al bucket con una URL firmada.
-    // No pasa por el servidor, así que no hay límite de tamaño de petición.
     async function subirDirectoAlBucket() {
         const peticion = await fetch('/api/subidas', {
             method: 'POST',
@@ -268,24 +341,23 @@
         const total = seleccionados.length;
         for (let i = 0; i < total; i++) {
             await subirAlBucket(seleccionados[i], datos.uploads[i].url, fraccion => {
-                progreso.style.width = Math.max(2, ((i + fraccion) / total) * 80) + '%';
+                avanzar(Math.max(2, ((i + fraccion) / total) * 80));
             });
         }
         return datos.uploads.map(u => u.key);
     }
 
-    // Camino alternativo: el archivo pasa por el servidor.
-    // Se usa mientras el bucket no tenga habilitado CORS.
+    // Camino alternativo mientras el bucket no tenga CORS habilitado.
     async function subirPorElServidor() {
         const formulario = new FormData();
         seleccionados.forEach(archivo => formulario.append('files', archivo));
 
-        progreso.style.width = '20%';
+        avanzar(20);
         const respuesta = await fetch('/api/subir', { method: 'POST', body: formulario });
         const datos = await respuesta.json();
         if (!respuesta.ok) throw new Error(datos.error || 'No se pudo subir el archivo');
 
-        progreso.style.width = '80%';
+        avanzar(80);
         return datos.uploads.map(u => u.key);
     }
 
@@ -294,22 +366,20 @@
 
         limpiarError();
         botonEmitir.disabled = true;
+        botonEmitir.innerHTML = '<span class="girando"></span> Emitiendo…';
         barra.hidden = false;
-        progreso.style.width = '2%';
+        avanzar(2);
 
         try {
             let keys;
             try {
                 keys = await subirDirectoAlBucket();
             } catch (error) {
-                // Si el bucket no tiene CORS habilitado, el navegador no puede
-                // subir directo. En ese caso el archivo pasa por el servidor.
                 console.warn('Subida directa no disponible:', error.message);
                 keys = await subirPorElServidor();
             }
 
-            // Estampar el QR, firmar y guardar
-            progreso.style.width = '85%';
+            avanzar(85);
             const proceso = await fetch('/api/procesar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -322,17 +392,20 @@
             const resultadoProceso = await proceso.json();
             if (!proceso.ok) throw new Error(resultadoProceso.error || 'No se pudo procesar el certificado');
 
-            progreso.style.width = '100%';
+            avanzar(100);
             mostrarResultado(resultadoProceso.certificate);
         } catch (error) {
             mostrarError(error.message);
             barra.hidden = true;
         } finally {
             botonEmitir.disabled = false;
+            botonEmitir.innerHTML = '<i class="fas fa-qrcode" aria-hidden="true"></i> Emitir certificado';
         }
     });
 
     function mostrarResultado(certificado) {
+        document.getElementById('codigoCertificado').textContent = certificado.id;
+
         const enlace = document.getElementById('enlaceVerificacion');
         enlace.textContent = certificado.verification_url;
         enlace.href = certificado.verification_url;
@@ -341,20 +414,17 @@
         document.getElementById('descargarQr').href = '/qr/' + certificado.key;
         document.getElementById('descargarBlanco').href = '/blanco/' + certificado.key;
 
-        document.querySelector('.zona').hidden = true;
-        lista.hidden = true;
-        opciones.hidden = true;
-        barra.hidden = true;
+        pasoSubida.hidden = true;
         resultado.hidden = false;
     }
 
     document.getElementById('otro').addEventListener('click', () => {
         seleccionados = [];
         pintarLista();
-        document.querySelector('.zona').hidden = false;
-        lista.hidden = false;
+        pasoSubida.hidden = false;
         resultado.hidden = true;
-        progreso.style.width = '0';
+        barra.hidden = true;
+        avanzar(0);
     });
 
     cargarCarpetas();

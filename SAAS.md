@@ -201,7 +201,44 @@ decidir si el checkout se ofrece en USD o en soles.
 
 ---
 
-## 7. Probarlo en local
+## 7. La interfaz y las dos marcas
+
+El sistema tiene dos marcas conviviendo, y la distinción importa para vender:
+
+- **La de la empresa que emite** manda en el panel, en la pantalla de acceso y
+  arriba de la página de verificación. Cada empresa carga su logo y elige sus
+  colores desde `/ajustes/identidad`, sin tocar variables de entorno ni pedirte
+  nada. Si todavía no cargó ninguno, se dibuja un monograma con sus iniciales:
+  antes el valor por defecto era el logo de GEOTOP, así que toda empresa nueva
+  arrancaba con la marca de otra.
+- **La del producto** (`PLATFORM_BRAND_NAME`, por defecto *Certinube*) firma
+  discretamente el panel y respalda la página de verificación. Para el cliente
+  final que escanea el QR es la señal de que detrás hay un sistema, no un PDF
+  suelto.
+
+El logo que sube cada empresa se guarda en su propio bucket y se sirve desde
+`/marca/logo` con `Content-Security-Policy: default-src 'none'` y `nosniff`;
+los SVG con código dentro se rechazan, porque se sirven desde nuestro dominio.
+
+**El sistema visual** está definido una sola vez, en `templates/base.html`:
+
+- Paleta grafito y papel, con el color de cada empresa como único acento. El
+  mismo producto se lee como de cada cliente.
+- IBM Plex Sans para la interfaz e IBM Plex Mono para códigos de verificación,
+  series y huellas SHA-256, con cifras tabulares.
+- Marcas de graduación (la escala de un instrumento de medición) como recurso
+  estructural, en vez de tarjetas todas iguales.
+- Estructura de aplicación: rail de navegación fijo y contenido a todo el ancho,
+  que en pantallas chicas se convierte en un menú lateral.
+
+Está revisada contra las
+[Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines):
+foco visible, `prefers-reduced-motion`, etiquetas en todos los campos, textos
+alternativos, enlace para saltar al contenido y áreas seguras en móviles.
+
+---
+
+## 8. Probarlo en local
 
 ```bash
 pip install -r requirements.txt

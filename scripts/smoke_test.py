@@ -31,40 +31,52 @@ class FakeBody:
 
 
 class FakeS3:
-    """Backend S3 mínimo en memoria: solo lo que usa storage.py."""
+    """
+    Backend S3 mínimo en memoria: solo lo que usa storage.py.
+
+    Cada bucket guarda sus objetos por separado, igual que en producción: si
+    se compartieran, una empresa vería la configuración de otra y la prueba
+    no serviría para detectar justamente eso.
+    """
 
     def __init__(self):
-        self.objects = {}  # key -> bytes
+        self.buckets = {}  # bucket -> {key: bytes}
 
     class exceptions:
         class NoSuchKey(Exception):
             pass
 
+    def contenido(self, bucket):
+        return self.buckets.setdefault(bucket, {})
+
     def put_object(self, Bucket, Key, Body=b"", **kwargs):
         data = Body.read() if hasattr(Body, "read") else Body
         if isinstance(data, str):
             data = data.encode("utf-8")
-        self.objects[Key] = data or b""
+        self.contenido(Bucket)[Key] = data or b""
 
     def get_object(self, Bucket, Key):
-        if Key not in self.objects:
+        objetos = self.contenido(Bucket)
+        if Key not in objetos:
             raise self.exceptions.NoSuchKey()
-        return {"Body": FakeBody(self.objects[Key])}
+        return {"Body": FakeBody(objetos[Key])}
 
     def head_object(self, Bucket, Key):
-        if Key not in self.objects:
+        if Key not in self.contenido(Bucket):
             raise Exception("404")
         return {}
 
     def delete_object(self, Bucket, Key):
-        self.objects.pop(Key, None)
+        self.contenido(Bucket).pop(Key, None)
 
     def delete_objects(self, Bucket, Delete):
+        objetos = self.contenido(Bucket)
         for item in Delete.get("Objects", []):
-            self.objects.pop(item["Key"], None)
+            objetos.pop(item["Key"], None)
 
     def copy_object(self, Bucket, CopySource, Key):
-        self.objects[Key] = self.objects.get(CopySource["Key"], b"")
+        origen = self.contenido(CopySource["Bucket"]).get(CopySource["Key"], b"")
+        self.contenido(Bucket)[Key] = origen
 
     def generate_presigned_url(self, operation, Params, ExpiresIn=3600):
         return f"https://fake-presigned/{Params.get('Key', '')}"
@@ -74,12 +86,13 @@ class FakeS3:
 
         class Paginator:
             def paginate(self, Bucket, Prefix=None, **kwargs):
-                claves = [k for k in s3.objects if not Prefix or k.startswith(Prefix)]
+                objetos = s3.contenido(Bucket)
+                claves = [k for k in objetos if not Prefix or k.startswith(Prefix)]
                 contenidos = [
                     {
                         "Key": k,
                         "ETag": '"fakeetag"',
-                        "Size": len(s3.objects[k]),
+                        "Size": len(objetos[k]),
                         "LastModified": datetime.now(timezone.utc),
                     }
                     for k in claves
@@ -176,9 +189,9 @@ r = cliente.post("/api/subidas", json={"files": [{"filename": "certificado.pdf"}
 check("POST /api/subidas 200", r.status_code == 200, r.get_data(as_text=True))
 datos_subida = r.get_json()
 clave_temporal = datos_subida["uploads"][0]["key"]
-# Como generate_presigned_url es falso, subimos directo al backend falso:
+# Como generate_presigned_url es falso, escribimos directo en el bucket falso:
 for cliente_falso in _fake_clients.values():
-    cliente_falso.objects[clave_temporal] = PDF_MINIMO
+    cliente_falso.contenido(os.environ["B2_BUCKET_NAME"])[clave_temporal] = PDF_MINIMO
 
 r = cliente.post("/api/procesar", json={"keys": [clave_temporal], "filename": "certificado.pdf", "folder": "certificados"})
 check("POST /api/procesar 200", r.status_code == 200, r.get_data(as_text=True))
@@ -205,6 +218,45 @@ cliente3 = app.test_client()
 cliente3.post("/entrar", data={"email": "juan@empresa.com", "password": "otraclave123"})
 r = cliente3.get("/usuarios")
 check("Operador no puede ver /usuarios (403)", r.status_code == 403, str(r.status_code))
+
+# 14b. Identidad: logo por empresa
+r = cliente.get("/ajustes/identidad")
+check("GET /ajustes/identidad 200", r.status_code == 200, str(r.status_code))
+check("Sin logo cargado se muestra el monograma", b"monograma" in r.data)
+
+PNG_MINIMO = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00"
+    b"\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+r = cliente.post("/ajustes/identidad", data={
+    "company_name": "Empresa Renombrada",
+    "primary_color": "#123456",
+    "logo": (io.BytesIO(PNG_MINIMO), "logo.png"),
+}, content_type="multipart/form-data", follow_redirects=True)
+check("Subir logo redirige bien", r.status_code == 200, str(r.status_code))
+
+r = cliente.get("/marca/logo")
+check("GET /marca/logo sirve el logo subido", r.status_code == 200 and r.data == PNG_MINIMO, str(r.status_code))
+check("El logo se sirve con nosniff", r.headers.get("X-Content-Type-Options") == "nosniff")
+check("El logo se sirve sin permitir ejecución", "default-src 'none'" in r.headers.get("Content-Security-Policy", ""))
+
+r = cliente.get("/")
+check("El nombre nuevo de la empresa se aplicó", "Empresa Renombrada".encode("utf-8") in r.data)
+check("Ahora se usa el logo cargado", b"/marca/logo" in r.data)
+
+# Un SVG con código se rechaza: se sirve desde nuestro propio dominio
+SVG_CON_SCRIPT = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+r = cliente.post("/ajustes/identidad", data={
+    "logo": (io.BytesIO(SVG_CON_SCRIPT), "malicioso.svg"),
+}, content_type="multipart/form-data", follow_redirects=True)
+check("Se rechaza un SVG con código", "no se puede usar como logo" in r.get_data(as_text=True))
+
+r = cliente.get("/marca/logo")
+check("El logo anterior sigue intacto tras el rechazo", r.data == PNG_MINIMO)
+
+# Quitar el logo vuelve al monograma
+r = cliente.post("/ajustes/identidad", data={"quitar_logo": "1"}, follow_redirects=True)
+check("Quitar el logo vuelve al monograma", b"monograma" in r.data)
 
 # 15. Panel de plataforma: sin CONTROL_BUCKET, avisa que no está configurado
 r = cliente.get("/plataforma/entrar")

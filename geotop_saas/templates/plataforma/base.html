@@ -1,54 +1,141 @@
+{% import "_marca.html" as marcas %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Panel de plataforma{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#16212A">
+    <title>{% block title %}{{ marca.name }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/certinube.svg') }}" type="image/svg+xml">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --primario: #FFD760;
-            --acento: #4A6FA5;
-            --texto: #1a202c;
-            --texto-suave: #718096;
-            --borde: #e2e8f0;
-            --fondo: #f8fafc;
-            --panel: #ffffff;
+            --primario: #E0A82E;
+            --acento: #2E5E8C;
+            --marca-punto: #E0A82E;
+            --grafito: #1E2A32;
+            --papel: #FAFAF8;
+            --tinta: #0E1A21;
+            --acero: #5A6B76;
+            --acero-claro: #8C9AA4;
+            --linea: #DCE3E7;
+            --linea-suave: #EAEFF2;
+            --superficie: #FFFFFF;
+            --valido: #0B7A52;
+            --valido-fondo: #ECF7F1;
+            --anulado: #B42318;
+            --anulado-fondo: #FDF1F0;
+            --info-fondo: #EFF4F9;
+            --radio-chico: 6px;
+            --radio: 10px;
+            --radio-grande: 14px;
         }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--fondo); color: var(--texto); min-height: 100vh; }
-        a { text-decoration: none; color: var(--acento); }
+        body {
+            font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--papel); color: var(--tinta);
+            font-size: 15px; line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            font-variant-numeric: tabular-nums;
+            min-height: 100vh;
+        }
+        a { color: var(--acento); text-decoration: none; }
+        a:hover { text-decoration: underline; }
         [hidden] { display: none !important; }
+        button, input, select { font: inherit; color: inherit; }
+        h1, h2 { line-height: 1.25; font-weight: 600; letter-spacing: -0.011em; }
+        h1 { font-size: 1.4rem; }
+        h2 { font-size: 1rem; }
+        code, .mono { font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; }
+        :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 3px; }
 
-        .cabecera { background: #1a202c; color: #fff; }
-        .cabecera-contenido { max-width: 1200px; margin: 0 auto; padding: 0.9rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-        .marca { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: #fff; }
-        .marca i { color: var(--primario); }
-        .menu a { color: #cbd5e0; font-weight: 600; font-size: 0.85rem; margin-left: 1.25rem; }
-        .menu a:hover { color: #fff; }
+        .cabecera { background: var(--grafito); color: #fff; }
+        .cabecera-contenido {
+            max-width: 1120px; margin: 0 auto;
+            padding: 0.9rem 1.5rem;
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+        }
+        .cabecera .identidad { display: flex; align-items: center; gap: 0.55rem; color: #fff; font-weight: 600; }
+        .cabecera .identidad:hover { text-decoration: none; }
+        .cabecera .identidad small { display: block; font-size: 0.6875rem; font-weight: 400; color: #8C9AA4; }
+        .menu { display: flex; gap: 1.25rem; align-items: center; }
+        .menu a { color: #B8C4CC; font-weight: 500; font-size: 0.875rem; }
+        .menu a:hover { color: #fff; text-decoration: none; }
+        .menu a[aria-current="page"] { color: var(--primario); }
 
-        main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        main { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
 
-        .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+        .tarjeta { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-grande); }
+        .tarjeta-cabecera { padding: 1.05rem 1.3rem; border-bottom: 1px solid var(--linea-suave); }
+        .tarjeta-cuerpo { padding: 1.3rem; }
 
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 1rem; border: 1px solid transparent; border-radius: 8px; font-size: 0.9rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: filter .15s; }
-        .btn:hover { filter: brightness(0.96); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+            padding: 0.6rem 1.05rem; border: 1px solid transparent; border-radius: var(--radio-chico);
+            font-size: 0.9rem; font-weight: 600; cursor: pointer; touch-action: manipulation;
+            transition: background-color .13s ease, filter .13s ease, border-color .13s ease;
+        }
+        .btn:hover { text-decoration: none; }
         .btn-primario { background: var(--acento); color: #fff; }
-        .btn-amarillo { background: var(--primario); color: var(--texto); }
-        .btn-suave { background: var(--fondo); color: #2d3748; border-color: var(--borde); }
-        .btn-peligro { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
+        .btn-primario:hover { filter: brightness(1.1); }
+        .btn-marca { background: var(--primario); color: var(--grafito); }
+        .btn-suave { background: var(--superficie); color: var(--tinta); border-color: var(--linea); }
+        .btn-suave:hover { background: var(--linea-suave); }
+        .btn-peligro { background: var(--superficie); color: var(--anulado); border-color: #F3C9C5; }
+        .btn-peligro:hover { background: var(--anulado-fondo); }
+        .btn-chico { padding: 0.4rem 0.7rem; font-size: 0.8125rem; }
 
-        .aviso { padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.9rem; margin-bottom: 1rem; border: 1px solid transparent; }
-        .aviso-ok { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
-        .aviso-error { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
-        .aviso-success { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
+        .aviso { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.85rem 1rem; border: 1px solid transparent; border-radius: var(--radio); font-size: 0.9rem; margin-bottom: 1rem; }
+        .aviso i { margin-top: .15rem; }
+        .aviso-ok { background: var(--valido-fondo); color: #05593B; border-color: #BCE3D1; }
+        .aviso-error { background: var(--anulado-fondo); color: #8E1B12; border-color: #F3C9C5; }
 
-        .campo { margin-bottom: 1rem; }
-        .campo label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.85rem; color: #2d3748; }
-        .campo input, .campo select { width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--borde); border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
-        .campo input:focus, .campo select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(74,111,165,0.12); }
+        .campo { margin-bottom: 1.1rem; }
+        .campo > label { display: block; margin-bottom: 0.35rem; font-weight: 600; font-size: 0.875rem; }
+        .campo .pista { font-size: 0.8125rem; color: var(--acero); margin-bottom: 0.45rem; }
+        .campo input, .campo select {
+            width: 100%; padding: 0.62rem 0.75rem;
+            background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            font-size: 0.9375rem;
+            transition: border-color .13s ease, box-shadow .13s ease;
+        }
+        .campo input:focus, .campo select:focus {
+            outline: none; border-color: var(--acento);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent);
+        }
         .fila { display: flex; gap: 1rem; flex-wrap: wrap; }
-        .fila .campo { flex: 1; min-width: 220px; }
+        .fila > .campo { flex: 1; min-width: 210px; }
+
+        .etiqueta { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+        .etiqueta-valido { background: var(--valido-fondo); color: var(--valido); }
+        .etiqueta-neutra { background: var(--linea-suave); color: var(--acero); }
+
+        .tabla { width: 100%; border-collapse: collapse; }
+        .tabla th, .tabla td { padding: 0.8rem 1.3rem; text-align: left; }
+        .tabla thead th { font-size: 0.8125rem; font-weight: 600; color: var(--acero); border-bottom: 1px solid var(--linea); white-space: nowrap; }
+        .tabla tbody td { border-bottom: 1px solid var(--linea-suave); font-size: 0.9rem; }
+        .tabla tbody tr:last-child td { border-bottom: none; }
+        .tabla tbody tr:hover { background: #FBFCFD; }
+
+        .vacio { text-align: center; padding: 3.5rem 2rem; }
+        .vacio i { font-size: 1.75rem; color: var(--acero-claro); margin-bottom: 0.9rem; display: block; }
+        .vacio p { color: var(--acero); font-size: 0.9rem; margin-top: .35rem; }
+
+        .firma-producto { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--acero); font-size: 0.8125rem; font-weight: 500; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
+
+        @media (max-width: 620px) {
+            main { padding: 1.25rem 1rem 3rem; }
+            .tabla th, .tabla td { padding: 0.7rem 1rem; }
+        }
 
         {% block estilos %}{% endblock %}
     </style>
@@ -57,10 +144,16 @@
     {% if mostrar_menu is not defined or mostrar_menu %}
     <header class="cabecera">
         <div class="cabecera-contenido">
-            <a class="marca" href="{{ url_for('plataforma.panel') }}"><i class="fas fa-layer-group"></i> Panel de plataforma</a>
-            <nav class="menu">
-                <a href="{{ url_for('plataforma.panel') }}">Empresas</a>
-                <a href="{{ url_for('plataforma.nueva_empresa') }}">Nueva empresa</a>
+            <a class="identidad" href="{{ url_for('plataforma.panel') }}">
+                {{ marcas.simbolo_producto(26) }}
+                <span>
+                    {{ marca.name }}
+                    <small>Panel de plataforma</small>
+                </span>
+            </a>
+            <nav class="menu" aria-label="Navegación de plataforma">
+                <a href="{{ url_for('plataforma.panel') }}" {% if request.endpoint == 'plataforma.panel' %}aria-current="page"{% endif %}>Empresas</a>
+                <a href="{{ url_for('plataforma.nueva_empresa') }}" {% if request.endpoint == 'plataforma.nueva_empresa' %}aria-current="page"{% endif %}>Nueva empresa</a>
                 <a href="{{ url_for('plataforma.logout') }}">Salir</a>
             </nav>
         </div>
@@ -69,9 +162,16 @@
 
     <main>
         {% with mensajes = get_flashed_messages(with_categories=true) %}
-            {% for categoria, mensaje in mensajes %}
-                <div class="aviso aviso-{{ 'ok' if categoria == 'success' else categoria }}">{{ mensaje }}</div>
-            {% endfor %}
+            {% if mensajes %}
+                <div aria-live="polite">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="aviso aviso-{{ 'ok' if categoria == 'success' else 'error' }}">
+                            <i class="fas {{ 'fa-circle-check' if categoria == 'success' else 'fa-circle-exclamation' }}" aria-hidden="true"></i>
+                            <span>{{ mensaje }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
         {% endwith %}
         {% block contenido %}{% endblock %}
     </main>

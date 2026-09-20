@@ -2,6 +2,7 @@
 
 import logging
 import os
+import re
 from io import BytesIO
 
 from flask import (
@@ -18,7 +19,7 @@ from flask import (
 
 from . import activity, billing, certificates, pdf_tools, signing, users
 from .auth import admin_required, login_required
-from .config import invalidate_tenant_state
+from .config import invalidate_tenant_state, save_overrides
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,10 @@ def _plantilla_en_blanco(tenant):
 @bp.get("/")
 @login_required
 def index():
-    return render_template("index.html")
+    # El consumo solo se consulta cuando el plan tiene límites: un despliegue
+    # propio no paga tres lecturas al bucket por cada visita a la portada.
+    uso = billing.usage_summary(g.tenant, g.storage) if g.tenant.plan != "manual" else None
+    return render_template("index.html", uso=uso)
 
 
 @bp.get("/archivos")
@@ -173,6 +177,96 @@ def ajustes_qr_plantilla():
     except OSError:
         abort(404)
     return send_file(BytesIO(plantilla), mimetype="application/pdf")
+
+
+# ----- identidad de la empresa (logo y colores) -----
+
+LOGO_KEY = "_config/logo"
+LOGO_MAX_BYTES = 1024 * 1024
+LOGO_TIPOS = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "svg": "image/svg+xml",
+}
+# Un SVG puede traer scripts: se sirve desde nuestro propio dominio, así que
+# se rechaza cualquiera que contenga código en vez de solo dibujo.
+SVG_PROHIBIDO = (b"<script", b"javascript:", b"<foreignobject", b"onload=", b"onerror=", b"onclick=")
+
+
+@bp.get("/ajustes/identidad")
+@admin_required
+def ajustes_identidad():
+    return render_template("ajustes_identidad.html")
+
+
+@bp.post("/ajustes/identidad")
+@admin_required
+def ajustes_identidad_guardar():
+    cambios = {}
+
+    nombre = (request.form.get("company_name") or "").strip()
+    if nombre:
+        cambios["company_name"] = nombre[:80]
+
+    for campo in ("primary_color", "accent_color"):
+        valor = (request.form.get(campo) or "").strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", valor):
+            cambios[campo] = valor
+
+    if request.form.get("quitar_logo") == "1":
+        cambios["logo_url"] = ""
+        try:
+            g.storage.delete(LOGO_KEY)
+        except Exception:
+            logger.warning("No se pudo borrar el logo anterior")
+
+    archivo = request.files.get("logo")
+    if archivo and archivo.filename:
+        extension = archivo.filename.rsplit(".", 1)[-1].lower()
+        if extension not in LOGO_TIPOS:
+            flash("El logo debe ser un archivo PNG, JPG, WEBP o SVG.", "error")
+            return redirect(url_for("web.ajustes_identidad"))
+
+        contenido = archivo.read(LOGO_MAX_BYTES + 1)
+        if len(contenido) > LOGO_MAX_BYTES:
+            flash("El logo no puede pesar más de 1 MB. Prueba con una imagen más liviana.", "error")
+            return redirect(url_for("web.ajustes_identidad"))
+
+        if extension == "svg" and any(marca in contenido.lower() for marca in SVG_PROHIBIDO):
+            flash("Ese SVG contiene código y no se puede usar como logo. Expórtalo de nuevo como imagen simple o súbelo en PNG.", "error")
+            return redirect(url_for("web.ajustes_identidad"))
+
+        g.storage.put_bytes(LOGO_KEY, contenido, content_type=LOGO_TIPOS[extension])
+        cambios["logo_url"] = url_for("web.logo_empresa")
+        save_overrides(g.storage, g.tenant.id, {"logo": {"content_type": LOGO_TIPOS[extension]}})
+
+    if cambios:
+        save_overrides(g.storage, g.tenant.id, {"branding": cambios})
+        activity.log(g.storage, "ajustes.identidad_actualizada", actor=g.user)
+        flash("Identidad actualizada", "success")
+
+    return redirect(url_for("web.ajustes_identidad"))
+
+
+@bp.get("/marca/logo")
+def logo_empresa():
+    """
+    Logo cargado por la empresa. Es público a propósito: aparece en la pantalla
+    de acceso y en la página de verificación, que se ven sin iniciar sesión.
+    """
+    try:
+        contenido = g.storage.get_bytes(LOGO_KEY)
+    except Exception:
+        abort(404)
+
+    tipo = (getattr(g, "tenant_overrides", {}).get("logo") or {}).get("content_type", "image/png")
+    respuesta = send_file(BytesIO(contenido), mimetype=tipo, max_age=300)
+    # El logo lo sube el cliente: se sirve sin permitir que ejecute nada
+    respuesta.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'"
+    respuesta.headers["X-Content-Type-Options"] = "nosniff"
+    return respuesta
 
 
 # ----- verificación pública del QR -----

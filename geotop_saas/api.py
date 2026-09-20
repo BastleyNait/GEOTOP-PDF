@@ -325,15 +325,9 @@ def anular(certificate_id):
 
 def _guarda_overrides(cambios):
     """Combina 'cambios' con los overrides ya guardados y los persiste."""
-    from .config import invalidate_tenant_state
+    from .config import save_overrides
 
-    clave = "_config/overrides.json"
-    actuales = g.storage.get_json(clave) or {}
-    for seccion, valores in cambios.items():
-        actuales.setdefault(seccion, {}).update(valores)
-    g.storage.put_json(clave, actuales)
-    invalidate_tenant_state(g.tenant.id)
-    return actuales
+    return save_overrides(g.storage, g.tenant.id, cambios)
 
 
 @bp.post("/ajustes/qr")

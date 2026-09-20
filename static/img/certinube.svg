@@ -1,0 +1,9 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Certinube">
+  <title>Certinube</title>
+  <!-- Sello: el marco del certificado -->
+  <rect x="9.25" y="4.25" width="19.5" height="19.5" rx="5.25" stroke="#1E2A32" stroke-width="2.5"/>
+  <!-- Módulo del QR: el corazón verificable del documento -->
+  <rect x="15.5" y="10.5" width="7" height="7" rx="2" fill="#E0A82E"/>
+  <!-- Marcas de graduación: el instrumento que mide -->
+  <path d="M2.5 9.5h4M2.5 16h4M2.5 22.5h4" stroke="#5A6B76" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

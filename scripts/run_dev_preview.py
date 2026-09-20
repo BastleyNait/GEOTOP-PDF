@@ -115,4 +115,5 @@ for i in range(3):
     activity.log(storage, "certificado.emitido", actor=admin, target=registro["key"], certificate_id=registro["id"], filename=registro["filename"])
 
 print("Datos de ejemplo listos. Usuario: demo@empresa.com / demodemo123")
+print("Verificación pública de ejemplo: http://127.0.0.1:5055/v/" + registro["id"])
 app.run(host="127.0.0.1", port=5055, debug=False)

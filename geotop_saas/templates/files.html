@@ -1,238 +1,193 @@
 {% extends "base.html" %}
 
-{% block title %}Certificados - {{ branding.company_name }}{% endblock %}
+{% block title %}Certificados · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
         .explorador {
             display: grid;
-            grid-template-columns: 300px minmax(0, 1fr);
+            grid-template-columns: 272px minmax(0, 1fr);
             gap: 1.25rem;
-            height: calc(100vh - 150px);
+            height: calc(100vh - 6.5rem);
             min-height: 520px;
         }
 
-        .panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+        .columna { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 
-        .lateral-cabecera { padding: 1rem 1rem 0.75rem; border-bottom: 1px solid #edf2f7; }
+        /* ----- carpetas ----- */
 
-        .lateral-titulo {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 0.75rem;
-        }
+        .carpetas-cabecera { padding: 1rem 1rem 0.8rem; border-bottom: 1px solid var(--linea-suave); }
+        .carpetas-titulo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .carpetas-titulo h2 { font-size: 0.875rem; color: var(--acero); font-weight: 600; }
 
-        .lateral-titulo h3 {
-            font-size: 0.78rem; font-weight: 700; color: var(--texto-suave);
-            text-transform: uppercase; letter-spacing: 0.06em;
-        }
-
-        .filtro { position: relative; }
-        .filtro i { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: #a0aec0; font-size: 0.8rem; }
-        .filtro input {
+        .buscador { position: relative; }
+        .buscador i { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--acero-claro); font-size: 0.8125rem; pointer-events: none; }
+        .buscador input {
             width: 100%; padding: 0.5rem 0.75rem 0.5rem 2rem;
-            border: 1px solid var(--borde); border-radius: 8px;
-            font-size: 0.85rem; font-family: inherit; background: var(--fondo);
+            border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            font-size: 0.875rem; background: var(--papel);
         }
-        .filtro input:focus { outline: none; border-color: var(--acento); background: #fff; }
+        .buscador input:focus { outline: none; border-color: var(--acento); background: var(--superficie); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
+        .buscador .limpiar { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--acero-claro); cursor: pointer; padding: 0.3rem 0.45rem; border-radius: var(--radio-chico); }
+        .buscador .limpiar:hover { color: var(--tinta); background: var(--linea-suave); }
 
         .carpetas { flex: 1; overflow-y: auto; padding: 0.5rem; }
 
         .carpeta {
-            display: flex; align-items: center; gap: 0.65rem;
-            padding: 0.6rem 0.75rem; border-radius: 8px;
-            color: #2d3748; font-size: 0.875rem; font-weight: 500;
-            border-left: 3px solid transparent;
+            display: flex; align-items: center; gap: 0.6rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: var(--radio-chico);
+            color: var(--tinta); font-size: 0.875rem;
+            border-left: 2px solid transparent;
         }
+        .carpeta:hover { background: var(--linea-suave); text-decoration: none; }
+        .carpeta[aria-current="page"] { background: var(--info-fondo); border-left-color: var(--primario); font-weight: 600; }
+        .carpeta i { color: var(--acero-claro); width: 1rem; text-align: center; font-size: 0.8125rem; }
+        .carpeta[aria-current="page"] i { color: var(--acento); }
+        .carpeta .nombre { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+        .carpeta .cuenta { flex-shrink: 0; font-size: 0.75rem; color: var(--acero); font-variant-numeric: tabular-nums; }
+        .carpeta[aria-current="page"] .cuenta { color: var(--acento); }
 
-        .carpeta:hover { background: var(--fondo); }
-        .carpeta.activa { background: #fffbeb; border-left-color: var(--primario); font-weight: 600; color: var(--texto); }
-        .carpeta i.fa-folder, .carpeta i.fa-folder-open { color: #F6C343; width: 1rem; text-align: center; }
-        .carpeta i.fa-layer-group { color: var(--acento); width: 1rem; text-align: center; }
-        .carpeta .etiqueta { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+        .separador-carpetas { height: 1px; background: var(--linea-suave); margin: 0.45rem 0.7rem; }
 
-        .contador {
-            flex-shrink: 0; min-width: 2rem; text-align: center;
-            padding: 0.1rem 0.5rem; border-radius: 999px;
-            background: #edf2f7; color: #4a5568; font-size: 0.75rem; font-weight: 600;
-        }
+        /* ----- listado ----- */
 
-        .carpeta.activa .contador { background: var(--primario); color: var(--texto); }
-        .separador { height: 1px; background: #edf2f7; margin: 0.4rem 0.5rem; }
-
-        .principal-cabecera {
-            padding: 1rem 1.25rem; border-bottom: 1px solid #edf2f7;
-            display: flex; flex-direction: column; gap: 0.85rem;
-        }
-
-        .titulo-fila { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-        .titulo h2 { font-size: 1.3rem; line-height: 1.2; word-break: break-word; }
-        .titulo .detalle { font-size: 0.8rem; color: var(--texto-suave); margin-top: 0.15rem; }
-        .titulo-acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .listado-cabecera { padding: 1rem 1.3rem; border-bottom: 1px solid var(--linea-suave); display: flex; flex-direction: column; gap: 0.85rem; }
+        .listado-titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .listado-titulo h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+        .listado-titulo .detalle { font-size: 0.8125rem; color: var(--acero); margin-top: 0.15rem; }
 
         .herramientas { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-        .buscador { position: relative; flex: 1; min-width: 220px; }
-        .buscador i { position: absolute; left: 0.8rem; top: 50%; transform: translateY(-50%); color: #a0aec0; font-size: 0.85rem; }
-        .buscador input {
-            width: 100%; padding: 0.6rem 2.2rem; border: 1px solid var(--borde);
-            border-radius: 8px; font-size: 0.9rem; font-family: inherit;
-        }
-        .buscador input:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.12); }
-        .limpiar { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: #a0aec0; cursor: pointer; padding: 0.3rem 0.5rem; }
-
+        .herramientas .buscador { flex: 1; min-width: 220px; }
         .orden { display: flex; align-items: center; gap: 0.4rem; }
-        .orden label { font-size: 0.8rem; color: var(--texto-suave); white-space: nowrap; }
+        .orden label { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; }
         .orden select, .orden button {
-            padding: 0.55rem 0.7rem; border: 1px solid var(--borde); border-radius: 8px;
-            background: #fff; font-size: 0.85rem; font-family: inherit; color: #2d3748; cursor: pointer;
+            padding: 0.5rem 0.65rem; border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            background: var(--superficie); font-size: 0.8125rem; cursor: pointer;
         }
+        .orden button:hover, .orden select:hover { background: var(--linea-suave); }
 
         .listado { flex: 1; overflow-y: auto; min-height: 0; }
 
-        .fila-archivo, .encabezado-lista {
+        .fila, .fila-encabezado {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 90px 150px auto;
-            align-items: center; gap: 1rem; padding: 0.7rem 1.25rem;
+            grid-template-columns: minmax(0, 1fr) 96px 156px auto;
+            align-items: center; gap: 1rem;
+            padding: 0.7rem 1.3rem;
         }
 
-        .encabezado-lista {
-            position: sticky; top: 0; z-index: 2; background: var(--fondo);
-            border-bottom: 1px solid #edf2f7; font-size: 0.72rem; font-weight: 700;
-            color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.05em;
+        .fila-encabezado {
+            position: sticky; top: 0; z-index: 2;
+            background: var(--papel);
+            border-bottom: 1px solid var(--linea);
+            font-size: 0.8125rem; font-weight: 600; color: var(--acero);
         }
 
-        .fila-archivo { border-bottom: 1px solid #f1f5f9; }
-        .fila-archivo:hover { background: var(--fondo); }
+        /* El encabezado pegajoso no debe tapar la fila que recibe el foco */
+        .fila { border-bottom: 1px solid var(--linea-suave); scroll-margin-top: 3rem; }
+        .fila:hover { background: #FBFCFD; }
 
-        .archivo-datos { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-        .icono-pdf {
-            flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px;
-            background: #fff5f5; color: #e53e3e; display: flex; align-items: center;
-            justify-content: center; font-size: 1rem;
+        .documento { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+        .documento .icono {
+            flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radio-chico);
+            background: var(--anulado-fondo); color: var(--anulado);
+            display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
         }
-        .archivo-nombre {
-            font-size: 0.875rem; font-weight: 600; color: var(--texto);
-            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;
-        }
-        .archivo-carpeta { font-size: 0.72rem; color: var(--texto-suave); margin-top: 0.1rem; }
-        .archivo-carpeta i { color: #F6C343; }
-        .peso, .fecha { font-size: 0.8rem; color: #4a5568; white-space: nowrap; }
+        .documento .nombre { font-size: 0.875rem; font-weight: 500; color: var(--tinta); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .documento .carpeta-origen { font-size: 0.75rem; color: var(--acero); margin-top: 0.1rem; }
+        .peso, .fecha { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; }
 
-        .acciones-archivo { display: flex; gap: 0.35rem; justify-content: flex-end; }
-
+        .acciones-fila { display: flex; gap: 0.3rem; justify-content: flex-end; }
         .accion {
             display: inline-flex; align-items: center; gap: 0.35rem;
-            padding: 0.4rem 0.6rem; border: none; border-radius: 6px;
-            font-size: 0.75rem; font-weight: 600; font-family: inherit;
-            cursor: pointer; white-space: nowrap;
+            padding: 0.4rem 0.6rem; border: 1px solid transparent; border-radius: var(--radio-chico);
+            font-size: 0.8125rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+            background: none; color: var(--acero);
+            transition: background-color .12s ease, color .12s ease;
         }
+        .accion:hover { background: var(--linea-suave); color: var(--tinta); text-decoration: none; }
+        .accion-ver { background: var(--superficie); border-color: var(--linea); color: var(--tinta); }
+        .accion-borrar:hover { background: var(--anulado-fondo); color: var(--anulado); }
 
-        .accion-ver { background: var(--acento); color: #fff; }
-        .accion-qr { background: #fef3c7; color: #b45309; }
-        .accion-pdf { background: #e0f2fe; color: #0369a1; }
-        .accion-mover { background: #edf2f7; color: #2d3748; }
-        .accion-borrar { background: #fff5f5; color: #c53030; }
+        .cargando { text-align: center; padding: 1.2rem; color: var(--acero); font-size: 0.8125rem; }
 
-        .vacio { text-align: center; padding: 4rem 2rem; color: var(--texto-suave); }
-        .vacio i { font-size: 3rem; color: var(--borde); margin-bottom: 1rem; }
-
-        .cargando { text-align: center; padding: 1rem; color: var(--texto-suave); font-size: 0.8rem; }
-        .girando {
-            display: inline-block; width: 14px; height: 14px;
-            border: 2px solid var(--borde); border-top-color: var(--primario);
-            border-radius: 50%; animation: girar 1s linear infinite;
-            margin-right: 0.4rem; vertical-align: middle;
-        }
-        @keyframes girar { to { transform: rotate(360deg); } }
-
-        .modal {
-            display: none; position: fixed; inset: 0; z-index: 1000;
-            background: rgba(0, 0, 0, 0.5);
-        }
-        .modal.abierto { display: block; }
-        .modal-caja {
-            background: #fff; margin: 12vh auto; padding: 2rem;
-            border-radius: 12px; width: 420px; max-width: calc(100% - 2rem);
-        }
-        .modal-caja h3 { margin-bottom: 1rem; }
-        .modal-acciones { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
-
-        @media (max-width: 1440px) {
+        @media (max-width: 1280px) {
             .accion .texto { display: none; }
-            .accion { padding: 0.45rem 0.55rem; }
             .accion-ver .texto { display: inline; }
         }
 
         @media (max-width: 1000px) {
             .explorador { grid-template-columns: 1fr; height: auto; }
-            .lateral { max-height: 260px; }
-            .listado { flex: none; height: 70vh; }
-            .encabezado-lista { display: none; }
-            .fila-archivo {
+            .columna-carpetas { max-height: 280px; }
+            .listado { height: 70vh; }
+            .fila-encabezado { display: none; }
+            .fila {
                 grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-areas: "datos datos" "meta acciones";
-                row-gap: 0.5rem;
+                grid-template-areas: "documento documento" "meta acciones";
+                row-gap: 0.55rem;
             }
-            .archivo-datos { grid-area: datos; }
+            .documento { grid-area: documento; }
             .peso { display: none; }
             .fecha { grid-area: meta; }
-            .acciones-archivo { grid-area: acciones; }
+            .acciones-fila { grid-area: acciones; }
         }
 
-        @media (max-width: 600px) {
-            .fila-archivo { grid-template-columns: 1fr; grid-template-areas: "datos" "meta" "acciones"; }
-            .acciones-archivo { justify-content: flex-start; flex-wrap: wrap; }
+        @media (max-width: 620px) {
+            .fila { grid-template-columns: 1fr; grid-template-areas: "documento" "meta" "acciones"; }
+            .acciones-fila { justify-content: flex-start; flex-wrap: wrap; }
         }
 {% endblock %}
 
 {% block contenido %}
     <div class="explorador">
-        <aside class="panel lateral">
-            <div class="lateral-cabecera">
-                <div class="lateral-titulo">
-                    <h3>Carpetas ({{ folders|length }})</h3>
-                    <button class="btn btn-amarillo" style="padding: 0.4rem 0.7rem; font-size: 0.8rem;" onclick="abrirModal('modalCarpeta')">
-                        <i class="fas fa-plus"></i> Nueva
+        <section class="tarjeta columna columna-carpetas" aria-label="Carpetas">
+            <div class="carpetas-cabecera">
+                <div class="carpetas-titulo">
+                    <h2>Carpetas</h2>
+                    <button type="button" class="btn btn-suave btn-chico" id="abrirNuevaCarpeta">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Nueva
                     </button>
                 </div>
-                <div class="filtro">
-                    <i class="fas fa-filter"></i>
-                    <input type="text" id="filtroCarpetas" placeholder="Filtrar carpetas..." oninput="filtrarCarpetas()">
+                <div class="buscador">
+                    <i class="fas fa-filter" aria-hidden="true"></i>
+                    <input type="text" id="filtroCarpetas" placeholder="Filtrar carpetas…"
+                           aria-label="Filtrar carpetas" autocomplete="off" spellcheck="false">
                 </div>
             </div>
 
             <nav class="carpetas" id="listaCarpetas">
-                <a href="{{ url_for('web.files') }}" class="carpeta {% if not current_path %}activa{% endif %}">
-                    <i class="fas fa-layer-group"></i>
-                    <span class="etiqueta">Todos los certificados</span>
-                    <span class="contador">{{ total_files }}</span>
+                <a href="{{ url_for('web.files') }}" class="carpeta" {% if not current_path %}aria-current="page"{% endif %}>
+                    <i class="fas fa-layer-group" aria-hidden="true"></i>
+                    <span class="nombre">Todos los certificados</span>
+                    <span class="cuenta">{{ total_files }}</span>
                 </a>
-                <div class="separador"></div>
+                <div class="separador-carpetas" aria-hidden="true"></div>
 
                 {% for carpeta in folders %}
                     <a href="{{ url_for('web.files', folder=carpeta.name) }}"
-                       class="carpeta entrada {% if current_path == carpeta.name %}activa{% endif %}"
+                       class="carpeta entrada" {% if current_path == carpeta.name %}aria-current="page"{% endif %}
                        data-nombre="{{ carpeta.name|lower }}" title="{{ carpeta.name }}">
-                        <i class="fas {% if current_path == carpeta.name %}fa-folder-open{% else %}fa-folder{% endif %}"></i>
-                        <span class="etiqueta">{{ carpeta.name|replace('_', ' ') }}</span>
-                        <span class="contador">{{ carpeta.count }}</span>
+                        <i class="fas {% if current_path == carpeta.name %}fa-folder-open{% else %}fa-folder{% endif %}" aria-hidden="true"></i>
+                        <span class="nombre">{{ carpeta.name|replace('_', ' ') }}</span>
+                        <span class="cuenta">{{ carpeta.count }}</span>
                     </a>
                 {% endfor %}
             </nav>
-        </aside>
+        </section>
 
-        <section class="panel">
-            <div class="principal-cabecera">
-                <div class="titulo-fila">
-                    <div class="titulo">
-                        <h2>{{ current_path|replace('_', ' ') if current_path else 'Todos los certificados' }}</h2>
-                        <div class="detalle" id="estado">Cargando...</div>
+        <section class="tarjeta columna">
+            <div class="listado-cabecera">
+                <div class="listado-titulo">
+                    <div>
+                        <h1>{{ current_path|replace('_', ' ') if current_path else 'Todos los certificados' }}</h1>
+                        <p class="detalle" id="estado" aria-live="polite">Cargando…</p>
                     </div>
-                    <div class="titulo-acciones">
-                        <a class="btn btn-primario" href="{{ url_for('web.index') }}">
-                            <i class="fas fa-plus"></i> Emitir certificado
+                    <div class="encabezado-acciones">
+                        <a class="btn btn-marca" href="{{ url_for('web.index') }}">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Emitir certificado
                         </a>
                         {% if current_path %}
-                            <button class="btn btn-peligro" onclick="eliminarCarpeta()">
-                                <i class="fas fa-trash"></i> Eliminar carpeta
+                            <button type="button" class="btn btn-peligro" id="botonEliminarCarpeta">
+                                <i class="fas fa-trash" aria-hidden="true"></i> Eliminar carpeta
                             </button>
                         {% endif %}
                     </div>
@@ -240,67 +195,76 @@
 
                 <div class="herramientas">
                     <div class="buscador">
-                        <i class="fas fa-search"></i>
-                        <input type="text" id="busqueda" placeholder="Buscar por nombre de archivo..." oninput="buscar()">
-                        <button class="limpiar" onclick="limpiarBusqueda()" hidden id="botonLimpiar"><i class="fas fa-times"></i></button>
+                        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        <input type="search" id="busqueda" placeholder="Buscar por nombre del documento…"
+                               aria-label="Buscar certificados" autocomplete="off" spellcheck="false">
+                        <button type="button" class="limpiar" id="botonLimpiar" aria-label="Limpiar búsqueda" hidden>
+                            <i class="fas fa-xmark" aria-hidden="true"></i>
+                        </button>
                     </div>
                     <div class="orden">
                         <label for="orden">Ordenar por</label>
-                        <select id="orden" onchange="reiniciar()">
+                        <select id="orden">
                             <option value="date">Fecha</option>
                             <option value="name">Nombre</option>
                         </select>
-                        <button id="direccion" onclick="cambiarDireccion()" title="Cambiar a orden ascendente">
-                            <i class="fas fa-sort-amount-down"></i> <span id="direccionTexto">Desc</span>
+                        <button type="button" id="direccion" aria-label="Cambiar a orden ascendente">
+                            <i class="fas fa-arrow-down-wide-short" aria-hidden="true"></i>
+                            <span id="direccionTexto">Descendente</span>
                         </button>
                     </div>
                 </div>
-                <div id="resultadoBusqueda" style="font-size: 0.8rem; color: #4a5568;" hidden></div>
             </div>
 
             <div class="listado" id="listado">
-                <div class="encabezado-lista" id="encabezadoLista" hidden>
-                    <span>Nombre</span><span>Tamaño</span><span>Fecha</span>
-                    <span style="text-align: right;">Acciones</span>
+                <div class="fila-encabezado" id="encabezadoLista" hidden>
+                    <span>Documento</span><span>Tamaño</span><span>Fecha</span>
+                    <span style="text-align:right;">Acciones</span>
                 </div>
                 <div id="filas"></div>
 
                 <div class="vacio" id="vacio" hidden>
-                    <i class="fas fa-folder-open"></i>
-                    <h3>Sin certificados</h3>
-                    <p>No hay certificados aquí. <a href="{{ url_for('web.index') }}">Emite uno</a> para comenzar.</p>
+                    <i class="fas fa-folder-open" aria-hidden="true"></i>
+                    <h3>Todavía no hay certificados aquí</h3>
+                    <p>Cuando emitas uno, aparecerá en esta lista con su código de verificación.</p>
+                    <a class="btn btn-marca" href="{{ url_for('web.index') }}">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Emitir el primero
+                    </a>
                 </div>
 
-                <div class="cargando" id="cargando" hidden><span class="girando"></span> Cargando certificados...</div>
+                <p class="cargando" id="cargando" hidden><span class="girando"></span> Cargando certificados…</p>
             </div>
         </section>
     </div>
 
-    <div class="modal" id="modalCarpeta">
+    <div class="modal" id="modalCarpeta" role="dialog" aria-modal="true" aria-labelledby="tituloModalCarpeta">
         <div class="modal-caja">
-            <h3>Nueva carpeta</h3>
+            <h2 id="tituloModalCarpeta">Nueva carpeta</h2>
             <div class="campo">
                 <label for="nombreCarpeta">Nombre</label>
-                <input type="text" id="nombreCarpeta" placeholder="CERTIFICADOS_DE_NIVELES">
+                <p class="pista">Letras, números, espacios y guiones.</p>
+                <input type="text" id="nombreCarpeta" placeholder="Certificados de nivelación…" autocomplete="off">
             </div>
-            <div id="errorCarpeta" class="aviso aviso-error" hidden></div>
+            <div id="errorCarpeta" class="aviso aviso-error" role="alert" hidden>
+                <i class="fas fa-circle-exclamation" aria-hidden="true"></i><span id="errorCarpetaTexto"></span>
+            </div>
             <div class="modal-acciones">
-                <button class="btn btn-suave" onclick="cerrarModal('modalCarpeta')">Cancelar</button>
-                <button class="btn btn-primario" onclick="crearCarpeta()">Crear</button>
+                <button type="button" class="btn btn-suave" data-cerrar="modalCarpeta">Cancelar</button>
+                <button type="button" class="btn btn-primario" id="crearCarpeta">Crear carpeta</button>
             </div>
         </div>
     </div>
 
-    <div class="modal" id="modalMover">
+    <div class="modal" id="modalMover" role="dialog" aria-modal="true" aria-labelledby="tituloModalMover">
         <div class="modal-caja">
-            <h3>Mover certificado</h3>
+            <h2 id="tituloModalMover">Mover certificado</h2>
             <div class="campo">
                 <label for="carpetaDestino">Carpeta de destino</label>
                 <select id="carpetaDestino"></select>
             </div>
             <div class="modal-acciones">
-                <button class="btn btn-suave" onclick="cerrarModal('modalMover')">Cancelar</button>
-                <button class="btn btn-primario" onclick="moverArchivo()">Mover</button>
+                <button type="button" class="btn btn-suave" data-cerrar="modalMover">Cancelar</button>
+                <button type="button" class="btn btn-primario" id="confirmarMover">Mover</button>
             </div>
         </div>
     </div>
@@ -309,7 +273,6 @@
 {% block scripts %}
 <script>
     const CARPETA_ACTUAL = {{ (current_path or '')|tojson }};
-    const POR_PAGINA = 50;
 
     let orden = 'date';
     let direccion = 'desc';
@@ -321,68 +284,98 @@
     let peticionActual = 0;
     let temporizador = null;
     let archivoAMover = '';
+    let ultimoFoco = null;
 
-    function abrirModal(id) { document.getElementById(id).classList.add('abierto'); }
-    function cerrarModal(id) { document.getElementById(id).classList.remove('abierto'); }
+    function abrirModal(id) {
+        ultimoFoco = document.activeElement;
+        const modal = document.getElementById(id);
+        modal.classList.add('abierto');
+        const primero = modal.querySelector('input, select, button');
+        if (primero) primero.focus();
+    }
+
+    function cerrarModal(id) {
+        document.getElementById(id).classList.remove('abierto');
+        if (ultimoFoco) ultimoFoco.focus();
+    }
+
+    document.querySelectorAll('[data-cerrar]').forEach(boton => {
+        boton.addEventListener('click', () => cerrarModal(boton.dataset.cerrar));
+    });
 
     document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.remove('abierto'));
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal.abierto').forEach(m => cerrarModal(m.id));
+        }
     });
 
     function crearFila(archivo) {
         const fila = document.createElement('div');
-        fila.className = 'fila-archivo';
+        fila.className = 'fila';
         fila.innerHTML = `
-            <div class="archivo-datos">
-                <div class="icono-pdf"><i class="fas fa-file-pdf"></i></div>
-                <div style="min-width: 0;">
-                    <a class="archivo-nombre" target="_blank"></a>
-                    <div class="archivo-carpeta" hidden><i class="fas fa-folder"></i> <span></span></div>
-                </div>
+            <div class="documento">
+                <span class="icono"><i class="fas fa-file-pdf" aria-hidden="true"></i></span>
+                <span style="min-width:0;">
+                    <a class="nombre" target="_blank" rel="noopener"></a>
+                    <span class="carpeta-origen" hidden><i class="fas fa-folder" aria-hidden="true"></i> <span></span></span>
+                </span>
             </div>
             <div class="peso"></div>
             <div class="fecha"></div>
-            <div class="acciones-archivo">
-                <a class="accion accion-ver" target="_blank" title="Ver certificado"><i class="fas fa-eye"></i><span class="texto">Ver</span></a>
-                <a class="accion accion-qr" title="Descargar código QR"><i class="fas fa-qrcode"></i><span class="texto">QR</span></a>
-                <a class="accion accion-pdf" title="PDF con QR para imprimir encima"><i class="fas fa-print"></i><span class="texto">PDF QR</span></a>
-                <button class="accion accion-mover" title="Mover a otra carpeta"><i class="fas fa-arrows-alt"></i><span class="texto">Mover</span></button>
-                <button class="accion accion-borrar" title="Eliminar"><i class="fas fa-trash"></i></button>
+            <div class="acciones-fila">
+                <a class="accion accion-ver" target="_blank" rel="noopener"><i class="fas fa-eye" aria-hidden="true"></i><span class="texto">Ver</span></a>
+                <a class="accion accion-qr"><i class="fas fa-qrcode" aria-hidden="true"></i><span class="texto">QR</span></a>
+                <a class="accion accion-pdf"><i class="fas fa-print" aria-hidden="true"></i><span class="texto">PDF con QR</span></a>
+                <button type="button" class="accion accion-mover"><i class="fas fa-arrow-right-arrow-left" aria-hidden="true"></i><span class="texto">Mover</span></button>
+                <button type="button" class="accion accion-borrar"><i class="fas fa-trash" aria-hidden="true"></i></button>
             </div>`;
 
         // Los datos se asignan con textContent para no inyectar HTML
-        const nombre = fila.querySelector('.archivo-nombre');
+        const nombre = fila.querySelector('.nombre');
         nombre.textContent = archivo.filename;
         nombre.title = archivo.filename;
         nombre.href = '/descargar/' + archivo.key;
 
         if (!CARPETA_ACTUAL && archivo.folder) {
-            const carpeta = fila.querySelector('.archivo-carpeta');
+            const carpeta = fila.querySelector('.carpeta-origen');
             carpeta.querySelector('span').textContent = archivo.folder.replace(/_/g, ' ');
             carpeta.hidden = false;
         }
 
         fila.querySelector('.peso').textContent = archivo.size;
         fila.querySelector('.fecha').textContent = archivo.date;
-        fila.querySelector('.accion-ver').href = '/descargar/' + archivo.key;
-        fila.querySelector('.accion-qr').href = '/qr/' + archivo.key;
-        fila.querySelector('.accion-pdf').href = '/blanco/' + archivo.key;
 
-        fila.querySelector('.accion-mover').addEventListener('click', () => {
+        const ver = fila.querySelector('.accion-ver');
+        ver.href = '/descargar/' + archivo.key;
+        ver.setAttribute('aria-label', 'Ver ' + archivo.filename);
+
+        const qr = fila.querySelector('.accion-qr');
+        qr.href = '/qr/' + archivo.key;
+        qr.setAttribute('aria-label', 'Descargar el QR de ' + archivo.filename);
+
+        const pdf = fila.querySelector('.accion-pdf');
+        pdf.href = '/blanco/' + archivo.key;
+        pdf.setAttribute('aria-label', 'PDF con el QR de ' + archivo.filename + ' para imprimir encima');
+
+        const mover = fila.querySelector('.accion-mover');
+        mover.setAttribute('aria-label', 'Mover ' + archivo.filename + ' a otra carpeta');
+        mover.addEventListener('click', () => {
             archivoAMover = archivo.key;
             cargarCarpetasDestino();
             abrirModal('modalMover');
         });
 
-        fila.querySelector('.accion-borrar').addEventListener('click', async () => {
-            if (!confirm('¿Eliminar "' + archivo.filename + '"? El certificado dejará de estar disponible.')) return;
+        const borrar = fila.querySelector('.accion-borrar');
+        borrar.setAttribute('aria-label', 'Eliminar ' + archivo.filename);
+        borrar.addEventListener('click', async () => {
+            if (!confirm('¿Eliminar «' + archivo.filename + '»? El certificado dejará de estar disponible y su QR impreso dejará de funcionar.')) return;
             const respuesta = await fetch('/api/eliminar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ key: archivo.key })
             });
             if (respuesta.ok) fila.remove();
-            else alert('No se pudo eliminar el certificado');
+            else alert('No se pudo eliminar el certificado. Vuelve a intentarlo.');
         });
 
         return fila;
@@ -421,28 +414,26 @@
             cargando = false;
             hayMas = false;
             document.getElementById('cargando').hidden = true;
-            document.getElementById('estado').textContent = 'Error al cargar. Recarga la página.';
+            document.getElementById('estado').textContent = 'No se pudo cargar la lista. Recarga la página para reintentar.';
         }
     }
 
     function actualizarEstado(total) {
         const estado = document.getElementById('estado');
-        const resultado = document.getElementById('resultadoBusqueda');
 
         document.getElementById('vacio').hidden = !(total === 0 && !busquedaActual);
         document.getElementById('encabezadoLista').hidden = total === 0;
 
-        if (total === 0) estado.textContent = 'Sin certificados';
-        else if (mostrados < total) estado.textContent = `Mostrando ${mostrados} de ${total} · baja para ver más`;
-        else estado.textContent = `${total} certificado(s)`;
-
         if (busquedaActual) {
-            resultado.hidden = false;
-            resultado.textContent = total === 0
-                ? `No se encontraron certificados que coincidan con "${busquedaActual}".`
-                : `Se encontraron ${total} certificado(s) que coinciden con "${busquedaActual}".`;
+            estado.textContent = total === 0
+                ? 'Ningún certificado coincide con «' + busquedaActual + '»'
+                : total + (total === 1 ? ' certificado encontrado' : ' certificados encontrados');
+        } else if (total === 0) {
+            estado.textContent = 'Sin certificados';
+        } else if (mostrados < total) {
+            estado.textContent = 'Mostrando ' + mostrados + ' de ' + total;
         } else {
-            resultado.hidden = true;
+            estado.textContent = total + (total === 1 ? ' certificado' : ' certificados');
         }
     }
 
@@ -458,23 +449,25 @@
         mostrados = 0;
         hayMas = true;
         cargando = false;
-        document.getElementById('filas').innerHTML = '';
+        document.getElementById('filas').textContent = '';
         document.getElementById('vacio').hidden = true;
         document.getElementById('listado').scrollTop = 0;
         cargarMas();
     }
 
-    function cambiarDireccion() {
-        direccion = direccion === 'desc' ? 'asc' : 'desc';
-        const boton = document.getElementById('direccion');
-        boton.querySelector('i').className = direccion === 'desc' ? 'fas fa-sort-amount-down' : 'fas fa-sort-amount-up';
-        document.getElementById('direccionTexto').textContent = direccion === 'desc' ? 'Desc' : 'Asc';
-        boton.title = direccion === 'desc' ? 'Cambiar a orden ascendente' : 'Cambiar a orden descendente';
-        reiniciar();
-    }
+    document.getElementById('orden').addEventListener('change', reiniciar);
 
-    function buscar() {
-        const termino = document.getElementById('busqueda').value.trim();
+    document.getElementById('direccion').addEventListener('click', function () {
+        direccion = direccion === 'desc' ? 'asc' : 'desc';
+        const esDescendente = direccion === 'desc';
+        this.querySelector('i').className = esDescendente ? 'fas fa-arrow-down-wide-short' : 'fas fa-arrow-up-short-wide';
+        document.getElementById('direccionTexto').textContent = esDescendente ? 'Descendente' : 'Ascendente';
+        this.setAttribute('aria-label', esDescendente ? 'Cambiar a orden ascendente' : 'Cambiar a orden descendente');
+        reiniciar();
+    });
+
+    document.getElementById('busqueda').addEventListener('input', function () {
+        const termino = this.value.trim();
         document.getElementById('botonLimpiar').hidden = termino === '';
         clearTimeout(temporizador);
         temporizador = setTimeout(() => {
@@ -482,25 +475,27 @@
             busquedaActual = termino;
             reiniciar();
         }, 300);
-    }
+    });
 
-    function limpiarBusqueda() {
-        document.getElementById('busqueda').value = '';
+    document.getElementById('botonLimpiar').addEventListener('click', () => {
+        const campo = document.getElementById('busqueda');
+        campo.value = '';
+        campo.focus();
         document.getElementById('botonLimpiar').hidden = true;
         clearTimeout(temporizador);
         if (busquedaActual !== '') { busquedaActual = ''; reiniciar(); }
-    }
+    });
 
-    function filtrarCarpetas() {
-        const termino = document.getElementById('filtroCarpetas').value.trim().toLowerCase().replace(/\s+/g, '_');
+    document.getElementById('filtroCarpetas').addEventListener('input', function () {
+        const termino = this.value.trim().toLowerCase().replace(/\s+/g, '_');
         document.querySelectorAll('.carpeta.entrada').forEach(entrada => {
             entrada.hidden = !entrada.dataset.nombre.includes(termino);
         });
-    }
+    });
 
     async function cargarCarpetasDestino() {
         const selector = document.getElementById('carpetaDestino');
-        selector.innerHTML = '';
+        selector.textContent = '';
         const datos = await (await fetch('/api/carpetas')).json();
         (datos.folders || []).forEach(carpeta => {
             const opcion = document.createElement('option');
@@ -510,47 +505,57 @@
         });
     }
 
-    async function moverArchivo() {
+    document.getElementById('confirmarMover').addEventListener('click', async function () {
+        this.disabled = true;
         const destino = document.getElementById('carpetaDestino').value;
         const respuesta = await fetch('/api/mover', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ old_path: archivoAMover, new_folder: destino })
         });
+        this.disabled = false;
         if (respuesta.ok) location.reload();
-        else alert('No se pudo mover el certificado');
-    }
+        else alert('No se pudo mover el certificado. Vuelve a intentarlo.');
+    });
 
-    async function crearCarpeta() {
+    document.getElementById('abrirNuevaCarpeta').addEventListener('click', () => abrirModal('modalCarpeta'));
+
+    document.getElementById('crearCarpeta').addEventListener('click', async function () {
         const nombre = document.getElementById('nombreCarpeta').value.trim();
         const error = document.getElementById('errorCarpeta');
+        const errorTexto = document.getElementById('errorCarpetaTexto');
 
         if (!/^[a-zA-Z0-9_\- ]+$/.test(nombre)) {
-            error.textContent = 'Usa solo letras, números, espacios, guiones y guiones bajos.';
+            errorTexto.textContent = 'Usa solo letras, números, espacios y guiones.';
             error.hidden = false;
             return;
         }
 
+        this.disabled = true;
         const respuesta = await fetch('/api/carpetas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ folder_name: nombre, parent_folder: CARPETA_ACTUAL })
         });
         const datos = await respuesta.json();
+        this.disabled = false;
 
         if (respuesta.ok) location.href = '/archivos/' + datos.folder;
-        else { error.textContent = datos.error; error.hidden = false; }
-    }
+        else { errorTexto.textContent = datos.error; error.hidden = false; }
+    });
 
-    async function eliminarCarpeta() {
-        if (!confirm('¿Eliminar esta carpeta y todos sus certificados? No se puede deshacer.')) return;
-        const respuesta = await fetch('/api/carpetas/eliminar', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ folder: CARPETA_ACTUAL })
+    const botonEliminarCarpeta = document.getElementById('botonEliminarCarpeta');
+    if (botonEliminarCarpeta) {
+        botonEliminarCarpeta.addEventListener('click', async () => {
+            if (!confirm('¿Eliminar esta carpeta y todos sus certificados? No se puede deshacer.')) return;
+            const respuesta = await fetch('/api/carpetas/eliminar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ folder: CARPETA_ACTUAL })
+            });
+            if (respuesta.ok) location.href = '/archivos';
+            else alert('No se pudo eliminar la carpeta. Vuelve a intentarlo.');
         });
-        if (respuesta.ok) location.href = '/archivos';
-        else alert('No se pudo eliminar la carpeta');
     }
 
     document.getElementById('listado').addEventListener('scroll', revisarScroll);

@@ -1,66 +1,73 @@
 {% extends "base.html" %}
 
-{% block title %}Usuarios - {{ branding.company_name }}{% endblock %}
+{% block title %}Usuarios · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
-        .cabecera-seccion { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
-        .cabecera-seccion h1 { font-size: 1.3rem; }
-        .cabecera-seccion p { color: var(--texto-suave); font-size: 0.85rem; margin-top: 0.2rem; }
+        .persona { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+        .persona .inicial {
+            width: 34px; height: 34px; border-radius: 50%;
+            background: var(--info-fondo); color: var(--acento);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8125rem; font-weight: 600; flex-shrink: 0;
+        }
+        .persona .nombre { font-weight: 500; }
+        .persona .correo { font-size: 0.8125rem; color: var(--acero); overflow-wrap: anywhere; }
 
-        table.usuarios { width: 100%; border-collapse: collapse; }
-        table.usuarios th, table.usuarios td { padding: 0.85rem 1.1rem; text-align: left; font-size: 0.87rem; border-bottom: 1px solid var(--borde); }
-        table.usuarios th { color: var(--texto-suave); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
-        .persona { display: flex; align-items: center; gap: 0.65rem; }
-        .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--fondo); border: 1px solid var(--borde); display: flex; align-items: center; justify-content: center; color: var(--acento); font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
-        .correo { font-size: 0.78rem; color: var(--texto-suave); }
-        .etiqueta-rol { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
-        .rol-admin { background: #fef3c7; color: #b45309; }
-        .rol-operador { background: #e0f2fe; color: #0369a1; }
-        .etiqueta-estado { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
-        .estado-activo { background: #f0fff4; color: #22543d; }
-        .estado-inactivo { background: #fff5f5; color: #c53030; }
-        .acciones-usuario { display: flex; gap: 0.4rem; justify-content: flex-end; flex-wrap: wrap; }
-        .acciones-usuario form { display: inline; }
-        .acciones-usuario select { padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--borde); font-size: 0.78rem; font-family: inherit; }
-        .boton-mini { padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; font-family: inherit; }
-        .boton-mini.peligro { background: #fff5f5; color: #c53030; }
-        .boton-mini.suave { background: var(--fondo); color: #2d3748; }
+        .rol-formulario select { padding: 0.35rem 0.5rem; border: 1px solid var(--linea); border-radius: var(--radio-chico); font-size: 0.8125rem; background: var(--superficie); }
+        .rol-formulario select:disabled { background: var(--papel); color: var(--acero); }
+        .acciones-persona { display: flex; gap: 0.4rem; justify-content: flex-end; }
 
-        .modal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); }
-        .modal.abierto { display: block; }
-        .modal-caja { background: #fff; margin: 10vh auto; padding: 2rem; border-radius: 12px; width: 420px; max-width: calc(100% - 2rem); }
-        .modal-acciones { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
+        @media (max-width: 760px) {
+            .tabla thead { display: none; }
+            .tabla tbody td { display: block; border: none; padding: 0.3rem 1rem; }
+            .tabla tbody tr { display: block; border-bottom: 1px solid var(--linea-suave); padding: 0.85rem 0; }
+            .acciones-persona { justify-content: flex-start; }
+        }
 {% endblock %}
 
 {% block contenido %}
-    <div class="cabecera-seccion">
+    <div class="encabezado-pagina">
         <div>
             <h1>Usuarios</h1>
-            <p>Cada persona entra con su propio correo, así se sabe quién emitió o anuló cada certificado.</p>
+            <p>Cada persona entra con su propio correo. Así queda registrado quién emitió y quién anuló cada certificado.</p>
         </div>
-        <button class="btn btn-primario" onclick="abrirModal('modalUsuario')"><i class="fas fa-user-plus"></i> Invitar usuario</button>
+        <div class="encabezado-acciones">
+            <button type="button" class="btn btn-marca" id="abrirInvitar">
+                <i class="fas fa-user-plus" aria-hidden="true"></i> Agregar usuario
+            </button>
+        </div>
     </div>
 
-    <div class="panel">
-        <table class="usuarios">
+    <div class="tarjeta">
+        <table class="tabla">
+            <caption class="sr-only">Usuarios con acceso al panel</caption>
             <thead>
-                <tr><th>Persona</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th></th></tr>
+                <tr>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Último ingreso</th>
+                    <th scope="col"><span aria-hidden="true"></span></th>
+                </tr>
             </thead>
             <tbody>
                 {% for usuario in usuarios %}
                     <tr>
                         <td>
                             <div class="persona">
-                                <div class="avatar">{{ usuario.name[:1]|upper }}</div>
-                                <div>
-                                    <div>{{ usuario.name }}</div>
-                                    <div class="correo">{{ usuario.email }}</div>
-                                </div>
+                                <span class="inicial" aria-hidden="true">{{ usuario.name[:1]|upper }}</span>
+                                <span style="min-width:0;">
+                                    <span class="nombre">{{ usuario.name }}</span>
+                                    <span class="correo" style="display:block;">{{ usuario.email }}</span>
+                                </span>
                             </div>
                         </td>
                         <td>
-                            <form method="post" action="{{ url_for('web.usuarios_rol', user_id=usuario.id) }}">
-                                <select name="role" onchange="this.form.submit()" {% if usuario.id == current_user.id %}disabled{% endif %}>
+                            <form method="post" action="{{ url_for('web.usuarios_rol', user_id=usuario.id) }}" class="rol-formulario">
+                                <select id="rol-{{ usuario.id }}" name="role"
+                                        aria-label="Rol de {{ usuario.name }}"
+                                        onchange="this.form.submit()"
+                                        {% if usuario.id == current_user.id %}disabled title="No puedes cambiar tu propio rol"{% endif %}>
                                     <option value="admin" {{ 'selected' if usuario.role == 'admin' else '' }}>Administrador</option>
                                     <option value="operador" {{ 'selected' if usuario.role == 'operador' else '' }}>Operador</option>
                                 </select>
@@ -68,19 +75,19 @@
                         </td>
                         <td>
                             {% if usuario.active %}
-                                <span class="etiqueta-estado estado-activo">activo</span>
+                                <span class="etiqueta etiqueta-valido">Activo</span>
                             {% else %}
-                                <span class="etiqueta-estado estado-inactivo">inactivo</span>
+                                <span class="etiqueta etiqueta-neutra">Sin acceso</span>
                             {% endif %}
                         </td>
-                        <td>{{ usuario.last_login_at[:16].replace('T', ' ') if usuario.last_login_at else 'nunca' }}</td>
+                        <td>{{ usuario.last_login_at|fecha_corta if usuario.last_login_at else 'Nunca' }}</td>
                         <td>
-                            <div class="acciones-usuario">
+                            <div class="acciones-persona">
                                 <form method="post" action="{{ url_for('web.usuarios_estado', user_id=usuario.id) }}">
                                     <input type="hidden" name="active" value="{{ '0' if usuario.active else '1' }}">
-                                    <button type="submit" class="boton-mini {{ 'peligro' if usuario.active else 'suave' }}"
-                                        {% if usuario.id == current_user.id and usuario.active %}disabled title="No puedes desactivar tu propia cuenta"{% endif %}>
-                                        {{ 'Desactivar' if usuario.active else 'Activar' }}
+                                    <button type="submit" class="btn btn-chico {{ 'btn-peligro' if usuario.active else 'btn-suave' }}"
+                                        {% if usuario.id == current_user.id and usuario.active %}disabled title="No puedes quitarte el acceso a ti misma"{% endif %}>
+                                        {{ 'Quitar acceso' if usuario.active else 'Dar acceso' }}
                                     </button>
                                 </form>
                             </div>
@@ -89,34 +96,48 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        {% if not usuarios %}
+            <div class="vacio">
+                <i class="fas fa-users" aria-hidden="true"></i>
+                <h3>Todavía no hay usuarios</h3>
+                <p>Agrega a las personas de tu equipo que emiten certificados.</p>
+            </div>
+        {% endif %}
     </div>
 
-    <div class="modal" id="modalUsuario">
+    <p style="margin-top:1rem;font-size:.8125rem;color:var(--acero);max-width:70ch;">
+        Un <strong>administrador</strong> gestiona usuarios, ajustes y facturación, y puede anular certificados.
+        Un <strong>operador</strong> emite y consulta certificados.
+    </p>
+
+    <div class="modal" id="modalUsuario" role="dialog" aria-modal="true" aria-labelledby="tituloInvitar">
         <div class="modal-caja">
-            <h3 style="margin-bottom: 1rem;">Invitar usuario</h3>
+            <h2 id="tituloInvitar">Agregar usuario</h2>
             <form method="post" action="{{ url_for('web.usuarios_crear') }}">
                 <div class="campo">
                     <label for="name">Nombre</label>
-                    <input type="text" id="name" name="name" required>
+                    <input type="text" id="name" name="name" autocomplete="name" required>
                 </div>
                 <div class="campo">
                     <label for="email">Correo</label>
-                    <input type="email" id="email" name="email" required>
+                    <input type="email" id="email" name="email" autocomplete="email" spellcheck="false" required>
                 </div>
                 <div class="campo">
                     <label for="password">Contraseña inicial</label>
-                    <input type="password" id="password" name="password" required minlength="8">
+                    <p class="pista">Al menos 8 caracteres. La persona podrá usarla para entrar por primera vez.</p>
+                    <input type="password" id="password" name="password" autocomplete="new-password" spellcheck="false" minlength="8" required>
                 </div>
                 <div class="campo">
                     <label for="role">Rol</label>
                     <select id="role" name="role">
-                        <option value="operador">Operador (sube y consulta certificados)</option>
-                        <option value="admin">Administrador (además gestiona usuarios y ajustes)</option>
+                        <option value="operador">Operador · emite y consulta certificados</option>
+                        <option value="admin">Administrador · además gestiona usuarios y ajustes</option>
                     </select>
                 </div>
                 <div class="modal-acciones">
-                    <button type="button" class="btn btn-suave" onclick="cerrarModal('modalUsuario')">Cancelar</button>
-                    <button type="submit" class="btn btn-primario">Crear</button>
+                    <button type="button" class="btn btn-suave" data-cerrar="modalUsuario">Cancelar</button>
+                    <button type="submit" class="btn btn-primario">Agregar usuario</button>
                 </div>
             </form>
         </div>
@@ -125,8 +146,23 @@
 
 {% block scripts %}
 <script>
-    function abrirModal(id) { document.getElementById(id).classList.add('abierto'); }
-    function cerrarModal(id) { document.getElementById(id).classList.remove('abierto'); }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.remove('abierto')); });
+    (function () {
+        const modal = document.getElementById('modalUsuario');
+        let ultimoFoco = null;
+
+        document.getElementById('abrirInvitar').addEventListener('click', () => {
+            ultimoFoco = document.activeElement;
+            modal.classList.add('abierto');
+            modal.querySelector('input').focus();
+        });
+
+        function cerrar() {
+            modal.classList.remove('abierto');
+            if (ultimoFoco) ultimoFoco.focus();
+        }
+
+        modal.querySelector('[data-cerrar]').addEventListener('click', cerrar);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+    })();
 </script>
 {% endblock %}

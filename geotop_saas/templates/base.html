@@ -1,374 +1,572 @@
+{% import "_marca.html" as marcas %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1E2A32">
     <title>{% block title %}{{ branding.company_name }}{% endblock %}</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/certinube.svg') }}" type="image/svg+xml">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* Los colores salen de la configuración de cada empresa */
+        /*  Sistema visual
+            --------------
+            El cromatismo lo pone cada empresa (--primario / --acento vienen de
+            su configuración). El resto del sistema es grafito y papel, para que
+            el mismo producto se lea como de cada cliente.
+
+            Los datos se componen como la lectura de un instrumento: cifras
+            tabulares y monoespaciada para códigos, series y huellas.           */
+
         :root {
             --primario: {{ branding.primary_color }};
             --acento: {{ branding.accent_color }};
-            --texto: #1a202c;
-            --texto-suave: #718096;
-            --borde: #e2e8f0;
-            --fondo: #f8fafc;
-            --panel: #ffffff;
-            --sidebar-ancho: 248px;
+            --marca-punto: {{ branding.primary_color }};
+
+            --grafito: #1E2A32;
+            --grafito-alto: #16212A;
+            --papel: #FAFAF8;
+            --tinta: #0E1A21;
+            --acero: #5A6B76;
+            --acero-claro: #8C9AA4;
+            --linea: #DCE3E7;
+            --linea-suave: #EAEFF2;
+            --superficie: #FFFFFF;
+
+            --valido: #0B7A52;
+            --valido-fondo: #ECF7F1;
+            --anulado: #B42318;
+            --anulado-fondo: #FDF1F0;
+            --atencion: #B45309;
+            --atencion-fondo: #FDF6EC;
+            --info-fondo: #EFF4F9;
+
+            --radio-chico: 6px;
+            --radio: 10px;
+            --radio-grande: 14px;
+            --rail: 252px;
+
+            --sombra-elevada: 0 16px 40px -12px rgba(14, 26, 33, .28);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
-
+        html { -webkit-text-size-adjust: 100%; }
         html, body { height: 100%; }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--fondo);
-            color: var(--texto);
-            min-height: 100vh;
+            font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            background: var(--papel);
+            color: var(--tinta);
+            font-size: 15px;
+            line-height: 1.55;
             -webkit-font-smoothing: antialiased;
+            font-variant-numeric: tabular-nums;
         }
 
-        a { text-decoration: none; color: var(--acento); }
+        a { color: var(--acento); text-decoration: none; }
+        a:hover { text-decoration: underline; }
         [hidden] { display: none !important; }
+        button, input, select, textarea { font: inherit; color: inherit; }
 
-        /* ----- estructura general: barra lateral + contenido a todo el ancho ----- */
+        h1, h2, h3 { line-height: 1.25; text-wrap: balance; font-weight: 600; letter-spacing: -0.011em; }
+        h1 { font-size: 1.5rem; }
+        h2 { font-size: 1.0625rem; }
+        h3 { font-size: 0.9375rem; }
 
-        .app {
-            display: flex;
-            min-height: 100vh;
-            width: 100%;
+        code, .mono, .codigo { font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; }
+
+        :focus-visible {
+            outline: 2px solid var(--acento);
+            outline-offset: 2px;
+            border-radius: 3px;
         }
 
-        .sidebar {
-            width: var(--sidebar-ancho);
+        /* Visible solo para lectores de pantalla */
+        .sr-only {
+            position: absolute; width: 1px; height: 1px;
+            padding: 0; margin: -1px; overflow: hidden;
+            clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+        }
+
+        .salto-a-contenido {
+            position: absolute; left: -9999px; top: 0; z-index: 100;
+            background: var(--superficie); color: var(--tinta);
+            padding: 0.7rem 1.1rem; border-radius: 0 0 var(--radio) 0; font-weight: 600;
+        }
+        .salto-a-contenido:focus { left: 0; }
+
+        /* ----- estructura: rail de navegación + contenido a todo el ancho ----- */
+
+        .app { display: flex; min-height: 100vh; width: 100%; }
+
+        .rail {
+            width: var(--rail);
             flex-shrink: 0;
-            background: #161c2c;
-            color: #cbd5e0;
+            background: var(--grafito);
+            color: #C6D0D7;
             display: flex;
             flex-direction: column;
             position: sticky;
             top: 0;
             height: 100vh;
-            z-index: 20;
-            transition: transform 0.2s ease;
+            z-index: 30;
+            padding-left: env(safe-area-inset-left);
+            transition: transform .18s ease;
         }
 
-        /* Logo + nombre. Estilo neutro por defecto (páginas independientes: login, verificación);
-           dentro de la barra lateral se ve distinto, ver .sidebar .marca más abajo. */
-        .marca {
+        .rail-empresa {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            color: var(--texto);
-            font-weight: 700;
-            font-size: 1.1rem;
-        }
-        .marca img { height: 40px; width: auto; }
-
-        .sidebar .marca {
-            gap: 0.65rem;
+            gap: 0.7rem;
+            padding: 1.15rem 1.15rem 1.05rem;
             color: #fff;
-            font-size: 1.02rem;
-            padding: 1.35rem 1.25rem;
-            border-bottom: 1px solid rgba(255,255,255,0.08);
+            font-weight: 600;
+            font-size: 0.9375rem;
+            min-width: 0;
         }
-        .sidebar .marca img { height: 32px; width: auto; border-radius: 6px; }
-        .sidebar .marca span { line-height: 1.2; overflow-wrap: anywhere; }
+        .rail-empresa:hover { text-decoration: none; }
+        .rail-empresa .nombre {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            line-height: 1.25;
+        }
 
-        .cta-emitir {
-            margin: 1rem 1.1rem 0.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
+        .monograma {
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: var(--radio-chico);
+            background: var(--primario); color: var(--grafito);
+            font-weight: 700; letter-spacing: -0.02em; flex-shrink: 0;
+        }
+
+        /*  Escala de graduación: el borde del rail lleva las marcas de un
+            instrumento de medición, que es de donde viene este producto.       */
+        .rail-escala {
+            height: 1px;
+            margin: 0 1.15rem;
+            background: repeating-linear-gradient(
+                to right,
+                rgba(255,255,255,.22) 0 1px,
+                transparent 1px 7px
+            );
+        }
+
+        .rail-accion {
+            margin: 1rem 1.15rem 0.35rem;
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
             padding: 0.7rem 1rem;
             background: var(--primario);
-            color: #1a202c;
-            border-radius: 10px;
-            font-weight: 700;
-            font-size: 0.88rem;
-        }
-        .cta-emitir:hover { filter: brightness(0.97); }
-
-        .menu {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 0.15rem;
-            padding: 1rem 0.75rem;
-            overflow-y: auto;
-        }
-
-        .menu a {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding: 0.65rem 0.85rem;
-            border-radius: 8px;
-            color: #a0aec0;
+            color: var(--grafito);
+            border-radius: var(--radio);
             font-weight: 600;
-            font-size: 0.88rem;
+            font-size: 0.9rem;
+            transition: filter .15s ease;
         }
+        .rail-accion:hover { filter: brightness(1.06); text-decoration: none; }
 
-        .menu a i { width: 1.1rem; text-align: center; font-size: 0.92rem; }
-        .menu a:hover { background: rgba(255,255,255,0.06); color: #fff; }
-        .menu a.activo { background: rgba(255,215,96,0.14); color: var(--primario); }
+        .rail-nav { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 0.9rem 0.7rem; overflow-y: auto; }
 
-        .menu-separador {
-            height: 1px;
-            background: rgba(255,255,255,0.08);
-            margin: 0.6rem 0.85rem;
-        }
-
-        .sidebar-pie {
-            padding: 0.9rem 1.1rem 1.1rem;
-            border-top: 1px solid rgba(255,255,255,0.08);
-        }
-
-        .usuario-actual {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            font-size: 0.82rem;
+        .rail-grupo {
+            font-size: 0.6875rem;
+            color: #7D8C96;
             font-weight: 600;
-            color: #e2e8f0;
-            margin-bottom: 0.6rem;
+            padding: 0.9rem 0.9rem 0.35rem;
+            letter-spacing: 0.01em;
         }
-        .usuario-actual .avatar-mini {
-            width: 30px; height: 30px; border-radius: 50%;
+
+        .rail-nav a {
+            display: flex; align-items: center; gap: 0.7rem;
+            padding: 0.58rem 0.9rem;
+            border-radius: var(--radio-chico);
+            color: #B8C4CC;
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: background .12s ease, color .12s ease;
+        }
+        .rail-nav a i { width: 1.05rem; text-align: center; font-size: 0.875rem; color: #7D8C96; transition: color .12s ease; }
+        .rail-nav a:hover { background: rgba(255,255,255,.07); color: #fff; text-decoration: none; }
+        .rail-nav a:hover i { color: #B8C4CC; }
+        .rail-nav a[aria-current="page"] { background: rgba(255,255,255,.1); color: #fff; font-weight: 600; }
+        .rail-nav a[aria-current="page"] i { color: var(--primario); }
+
+        .rail-pie { padding: 0.9rem 1.15rem calc(1.1rem + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.09); }
+
+        .rail-usuario { display: flex; align-items: center; gap: 0.65rem; min-width: 0; margin-bottom: 0.55rem; }
+        .rail-usuario .inicial {
+            width: 32px; height: 32px; border-radius: 50%;
             background: var(--acento); color: #fff;
             display: flex; align-items: center; justify-content: center;
-            font-size: 0.8rem; font-weight: 700; flex-shrink: 0;
+            font-size: 0.8125rem; font-weight: 600; flex-shrink: 0;
         }
-        .usuario-actual .datos { min-width: 0; }
-        .usuario-actual .datos small { display: block; color: #718096; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rail-usuario .datos { min-width: 0; font-size: 0.8125rem; font-weight: 600; color: #E3E9ED; }
+        .rail-usuario .datos span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rail-usuario .datos small { display: block; color: #7D8C96; font-weight: 400; }
 
-        .salir-link {
-            display: flex; align-items: center; gap: 0.6rem;
-            font-size: 0.82rem; font-weight: 600; color: #a0aec0;
-            padding: 0.45rem 0;
+        .rail-salir { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8125rem; font-weight: 500; color: #8C9AA4; padding: 0.35rem 0; }
+        .rail-salir:hover { color: #fff; text-decoration: none; }
+
+        .firma-producto {
+            display: flex; align-items: center; gap: 0.45rem;
+            margin-top: 0.9rem; padding-top: 0.85rem;
+            border-top: 1px solid rgba(255,255,255,.09);
+            color: #6F7E88; font-size: 0.75rem; font-weight: 500;
         }
-        .salir-link:hover { color: #fff; }
+        .firma-producto:hover { color: #A9B6BF; text-decoration: none; }
+        .firma-producto-texto { letter-spacing: -0.005em; }
 
         /* ----- área principal ----- */
 
-        .area-principal {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
+        .principal { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-        .topbar {
+        .barra-movil {
             display: none;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0.85rem 1.25rem;
-            background: var(--panel);
-            border-bottom: 1px solid var(--borde);
-            position: sticky;
-            top: 0;
-            z-index: 15;
+            align-items: center; gap: 0.75rem;
+            padding: 0.7rem 1rem;
+            padding-top: calc(0.7rem + env(safe-area-inset-top));
+            background: var(--superficie);
+            border-bottom: 1px solid var(--linea);
+            position: sticky; top: 0; z-index: 25;
         }
 
-        .boton-menu-movil {
-            background: none; border: none; font-size: 1.2rem; color: var(--texto);
-            cursor: pointer; padding: 0.3rem 0.5rem;
+        .boton-icono {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 38px; height: 38px;
+            background: none; border: 1px solid var(--linea);
+            border-radius: var(--radio-chico);
+            color: var(--tinta); cursor: pointer;
+            touch-action: manipulation;
+            transition: background .12s ease;
+        }
+        .boton-icono:hover { background: var(--linea-suave); }
+
+        .velo { display: none; position: fixed; inset: 0; background: rgba(14,26,33,.45); z-index: 29; }
+        .app.rail-abierto .velo { display: block; }
+
+        main { flex: 1; width: 100%; padding: 1.75rem 2rem 3.5rem; }
+
+        .encabezado-pagina { margin-bottom: 1.5rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
+        .encabezado-pagina p { color: var(--acero); font-size: 0.9375rem; margin-top: 0.3rem; max-width: 68ch; }
+        .encabezado-acciones { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+        /* ----- superficies ----- */
+
+        .tarjeta {
+            background: var(--superficie);
+            border: 1px solid var(--linea);
+            border-radius: var(--radio-grande);
         }
 
-        .fondo-oscuro-movil {
-            display: none;
-            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 19;
+        .tarjeta-cabecera {
+            padding: 1.05rem 1.3rem;
+            border-bottom: 1px solid var(--linea-suave);
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
         }
+        .tarjeta-cabecera h2 { display: flex; align-items: center; gap: 0.55rem; }
+        .tarjeta-cabecera h2 i { color: var(--acero-claro); font-size: 0.9rem; }
+        .tarjeta-cuerpo { padding: 1.3rem; }
 
-        main {
-            flex: 1;
-            width: 100%;
-            padding: 1.75rem 2.25rem 3rem;
-        }
-
-        /* ----- página independiente (login, verificación pública) ----- */
-
-        .pagina-sola {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        .pagina-sola main { flex: 1; }
-
-        .panel {
-            background: var(--panel);
-            border: 1px solid var(--borde);
-            border-radius: 14px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        }
+        /* ----- botones ----- */
 
         .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.45rem;
-            padding: 0.6rem 1rem;
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+            padding: 0.6rem 1.05rem;
             border: 1px solid transparent;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            font-family: inherit;
+            border-radius: var(--radio-chico);
+            font-size: 0.9rem; font-weight: 600;
             cursor: pointer;
-            transition: filter 0.15s, background 0.15s;
+            touch-action: manipulation;
+            transition: background-color .13s ease, border-color .13s ease, color .13s ease, filter .13s ease;
         }
-
-        .btn:hover { filter: brightness(0.96); }
+        .btn:hover { text-decoration: none; }
         .btn-primario { background: var(--acento); color: #fff; }
-        .btn-amarillo { background: var(--primario); color: var(--texto); }
-        .btn-suave { background: var(--fondo); color: #2d3748; border-color: var(--borde); }
-        .btn-peligro { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
-        .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-primario:hover { filter: brightness(1.1); }
+        .btn-marca { background: var(--primario); color: var(--grafito); }
+        .btn-marca:hover { filter: brightness(1.06); }
+        .btn-suave { background: var(--superficie); color: var(--tinta); border-color: var(--linea); }
+        .btn-suave:hover { background: var(--linea-suave); }
+        .btn-peligro { background: var(--superficie); color: var(--anulado); border-color: #F3C9C5; }
+        .btn-peligro:hover { background: var(--anulado-fondo); }
+        .btn-chico { padding: 0.4rem 0.7rem; font-size: 0.8125rem; }
+        .btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+
+        /* ----- avisos ----- */
 
         .aviso {
+            display: flex; align-items: flex-start; gap: 0.65rem;
             padding: 0.85rem 1rem;
-            border-radius: 10px;
+            border: 1px solid transparent;
+            border-radius: var(--radio);
             font-size: 0.9rem;
             margin-bottom: 1rem;
-            border: 1px solid transparent;
         }
+        .aviso i { margin-top: 0.15rem; flex-shrink: 0; }
+        .aviso-ok { background: var(--valido-fondo); color: #05593B; border-color: #BCE3D1; }
+        .aviso-error { background: var(--anulado-fondo); color: #8E1B12; border-color: #F3C9C5; }
+        .aviso-info { background: var(--info-fondo); color: #1D4E7C; border-color: #C9DAEA; }
 
-        .aviso-ok { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
-        .aviso-error { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
-        .aviso-info { background: #ebf8ff; color: #2c5282; border-color: #bee3f8; }
+        /* ----- formularios ----- */
 
-        .campo { margin-bottom: 1rem; }
-        .campo label {
-            display: block;
-            margin-bottom: 0.4rem;
-            font-weight: 600;
-            font-size: 0.85rem;
-            color: #2d3748;
-        }
+        .campo { margin-bottom: 1.1rem; }
+        .campo > label { display: block; margin-bottom: 0.35rem; font-weight: 600; font-size: 0.875rem; }
+        .campo .pista { font-size: 0.8125rem; color: var(--acero); margin-bottom: 0.45rem; }
 
-        .campo input, .campo select {
+        .campo input, .campo select, .campo textarea {
             width: 100%;
-            padding: 0.7rem 0.8rem;
-            border: 1px solid var(--borde);
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-family: inherit;
+            padding: 0.62rem 0.75rem;
+            background: var(--superficie);
+            border: 1px solid var(--linea);
+            border-radius: var(--radio-chico);
+            font-size: 0.9375rem;
+            transition: border-color .13s ease, box-shadow .13s ease;
         }
-
-        .campo input:focus, .campo select:focus {
+        .campo input:hover, .campo select:hover { border-color: var(--acero-claro); }
+        .campo input:focus, .campo select:focus, .campo textarea:focus {
             outline: none;
             border-color: var(--acento);
-            box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.12);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent);
+        }
+        .campo input[type="color"] { padding: 0.25rem; height: 42px; cursor: pointer; }
+        .campo-error { color: var(--anulado); font-size: 0.8125rem; margin-top: 0.35rem; }
+
+        .fila { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .fila > .campo { flex: 1; min-width: 200px; }
+
+        /* ----- etiquetas de estado ----- */
+
+        .etiqueta {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.75rem; font-weight: 600;
+            white-space: nowrap;
+        }
+        .etiqueta-valido { background: var(--valido-fondo); color: var(--valido); }
+        .etiqueta-anulado { background: var(--anulado-fondo); color: var(--anulado); }
+        .etiqueta-atencion { background: var(--atencion-fondo); color: var(--atencion); }
+        .etiqueta-neutra { background: var(--linea-suave); color: var(--acero); }
+
+        /* ----- tablas ----- */
+
+        .tabla { width: 100%; border-collapse: collapse; }
+        .tabla th, .tabla td { padding: 0.8rem 1.3rem; text-align: left; }
+        .tabla thead th {
+            font-size: 0.8125rem; font-weight: 600; color: var(--acero);
+            border-bottom: 1px solid var(--linea);
+            white-space: nowrap;
+        }
+        .tabla tbody td { border-bottom: 1px solid var(--linea-suave); font-size: 0.9rem; }
+        .tabla tbody tr:last-child td { border-bottom: none; }
+        .tabla tbody tr:hover { background: #FBFCFD; }
+
+        /* Fichas de datos: pares etiqueta/valor, como el acta de un documento */
+        .ficha { width: 100%; border-collapse: collapse; }
+        .ficha th, .ficha td { padding: 0.65rem 0; border-bottom: 1px solid var(--linea-suave); text-align: left; font-size: 0.875rem; vertical-align: top; }
+        .ficha th { color: var(--acero); font-weight: 500; width: 42%; }
+        .ficha td { overflow-wrap: anywhere; }
+        .ficha tr:last-child th, .ficha tr:last-child td { border-bottom: none; }
+
+        /* ----- estados vacíos: una invitación a actuar, no un cartel triste ----- */
+
+        .vacio { text-align: center; padding: 3.5rem 2rem; }
+        .vacio i { font-size: 1.75rem; color: var(--acero-claro); margin-bottom: 0.9rem; display: block; }
+        .vacio h3 { margin-bottom: 0.35rem; }
+        .vacio p { color: var(--acero); font-size: 0.9rem; margin-bottom: 1.1rem; }
+
+        /* ----- modales ----- */
+
+        .modal { display: none; position: fixed; inset: 0; z-index: 60; background: rgba(14,26,33,.5); overscroll-behavior: contain; }
+        .modal.abierto { display: block; }
+        .modal-caja {
+            background: var(--superficie);
+            margin: 10vh auto; padding: 1.6rem;
+            border-radius: var(--radio-grande);
+            width: 440px; max-width: calc(100% - 2rem);
+            box-shadow: var(--sombra-elevada);
+        }
+        .modal-caja h2 { margin-bottom: 1.1rem; }
+        .modal-acciones { display: flex; gap: 0.65rem; justify-content: flex-end; margin-top: 1.4rem; }
+
+        /* ----- carga ----- */
+
+        .girando {
+            display: inline-block; width: 14px; height: 14px;
+            border: 2px solid var(--linea); border-top-color: var(--acento);
+            border-radius: 50%; animation: girar .8s linear infinite;
+            vertical-align: -2px; margin-right: 0.4rem;
+        }
+        @keyframes girar { to { transform: rotate(360deg); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
         }
 
         @media (max-width: 1000px) {
-            .sidebar {
-                position: fixed;
-                left: 0; top: 0;
+            .rail {
+                position: fixed; left: 0; top: 0;
                 transform: translateX(-100%);
-                box-shadow: 0 0 40px rgba(0,0,0,0.3);
+                box-shadow: var(--sombra-elevada);
             }
-            .app.menu-abierto .sidebar { transform: translateX(0); }
-            .app.menu-abierto .fondo-oscuro-movil { display: block; }
-            .topbar { display: flex; }
-            main { padding: 1.25rem; }
+            .app.rail-abierto .rail { transform: translateX(0); }
+            .barra-movil { display: flex; }
+            main { padding: 1.25rem 1.15rem 3rem; }
         }
 
-        @media (max-width: 600px) {
-            main { padding: 1rem; }
+        @media (max-width: 620px) {
+            main { padding: 1rem 1rem 2.5rem; }
+            .tabla th, .tabla td { padding: 0.75rem 1rem; }
+            .tarjeta-cuerpo, .tarjeta-cabecera { padding: 1.05rem; }
         }
 
         {% block estilos %}{% endblock %}
     </style>
 </head>
 <body>
-    {% if mostrar_menu is not defined or mostrar_menu %}
+    {% set con_rail = mostrar_menu is not defined or mostrar_menu %}
+    {% set es_admin = current_user is none or current_user.role == 'admin' %}
+
+    {% if con_rail %}
+    <a class="salto-a-contenido" href="#contenido">Ir al contenido</a>
     <div class="app" id="app">
-        <div class="fondo-oscuro-movil" onclick="document.getElementById('app').classList.remove('menu-abierto')"></div>
-        <aside class="sidebar">
-            <a class="marca" href="{{ url_for('web.index') }}">
-                {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="">{% endif %}
-                <span>{{ branding.company_name }}</span>
+        <div class="velo" id="velo"></div>
+
+        <nav class="rail" aria-label="Navegación principal">
+            <a class="rail-empresa" href="{{ url_for('web.index') }}">
+                {{ marcas.logo_empresa(branding, 34) }}
+                <span class="nombre">{{ branding.company_name }}</span>
+            </a>
+            <div class="rail-escala" aria-hidden="true"></div>
+
+            <a class="rail-accion" href="{{ url_for('web.index') }}">
+                <i class="fas fa-plus" aria-hidden="true"></i> Emitir certificado
             </a>
 
-            <a class="cta-emitir" href="{{ url_for('web.index') }}"><i class="fas fa-qrcode"></i> Emitir certificado</a>
-
-            <nav class="menu">
-                <a href="{{ url_for('web.index') }}" class="{% if request.endpoint == 'web.index' %}activo{% endif %}">
-                    <i class="fas fa-upload"></i> Emitir
+            <div class="rail-nav">
+                <a href="{{ url_for('web.index') }}" {% if request.endpoint == 'web.index' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-file-circle-plus" aria-hidden="true"></i> Emitir
                 </a>
-                <a href="{{ url_for('web.files') }}" class="{% if request.endpoint == 'web.files' %}activo{% endif %}">
-                    <i class="fas fa-folder-open"></i> Certificados
+                <a href="{{ url_for('web.files') }}" {% if request.endpoint == 'web.files' %}aria-current="page"{% endif %}>
+                    <i class="fas fa-folder-open" aria-hidden="true"></i> Certificados
                 </a>
 
-                {% if current_user is none or current_user.role == 'admin' %}
-                    <div class="menu-separador"></div>
-                    <a href="{{ url_for('web.usuarios_lista') }}" class="{% if request.endpoint and request.endpoint.startswith('web.usuarios') %}activo{% endif %}">
-                        <i class="fas fa-users"></i> Usuarios
+                {% if es_admin %}
+                    <p class="rail-grupo">Administración</p>
+                    <a href="{{ url_for('web.usuarios_lista') }}" {% if request.endpoint and request.endpoint.startswith('web.usuarios') %}aria-current="page"{% endif %}>
+                        <i class="fas fa-users" aria-hidden="true"></i> Usuarios
                     </a>
-                    <a href="{{ url_for('web.actividad') }}" class="{% if request.endpoint == 'web.actividad' %}activo{% endif %}">
-                        <i class="fas fa-clock-rotate-left"></i> Actividad
+                    <a href="{{ url_for('web.actividad') }}" {% if request.endpoint == 'web.actividad' %}aria-current="page"{% endif %}>
+                        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Actividad
                     </a>
-                    <a href="{{ url_for('web.ajustes_qr') }}" class="{% if request.endpoint and request.endpoint.startswith('web.ajustes_qr') %}activo{% endif %}">
-                        <i class="fas fa-arrows-up-down-left-right"></i> Posición del QR
+                    <a href="{{ url_for('web.ajustes_identidad') }}" {% if request.endpoint and request.endpoint.startswith('web.ajustes_identidad') %}aria-current="page"{% endif %}>
+                        <i class="fas fa-swatchbook" aria-hidden="true"></i> Identidad
                     </a>
-                    <a href="{{ url_for('web.settings') }}" class="{% if request.endpoint == 'web.settings' %}activo{% endif %}">
-                        <i class="fas fa-gear"></i> Ajustes
+                    <a href="{{ url_for('web.ajustes_qr') }}" {% if request.endpoint and request.endpoint.startswith('web.ajustes_qr') %}aria-current="page"{% endif %}>
+                        <i class="fas fa-qrcode" aria-hidden="true"></i> Posición del QR
+                    </a>
+                    <a href="{{ url_for('web.settings') }}" {% if request.endpoint == 'web.settings' %}aria-current="page"{% endif %}>
+                        <i class="fas fa-sliders" aria-hidden="true"></i> Ajustes
                     </a>
                 {% endif %}
-            </nav>
+            </div>
 
-            <div class="sidebar-pie">
+            <div class="rail-pie">
                 {% if current_user %}
-                    <div class="usuario-actual" title="{{ current_user.email }}">
-                        <div class="avatar-mini">{{ current_user.name[:1]|upper }}</div>
-                        <div class="datos">
-                            {{ current_user.name }}
+                    <div class="rail-usuario">
+                        <span class="inicial" aria-hidden="true">{{ current_user.name[:1]|upper }}</span>
+                        <span class="datos">
+                            <span>{{ current_user.name }}</span>
                             <small>{{ 'Administrador' if current_user.role == 'admin' else 'Operador' }}</small>
-                        </div>
+                        </span>
                     </div>
                 {% endif %}
                 {% if tenant.auth.enabled or current_user %}
-                    <a class="salir-link" href="{{ url_for('auth.logout') }}"><i class="fas fa-right-from-bracket"></i> Salir</a>
+                    <a class="rail-salir" href="{{ url_for('auth.logout') }}">
+                        <i class="fas fa-right-from-bracket" aria-hidden="true"></i> Salir
+                    </a>
                 {% endif %}
+                {{ marcas.firma_producto(marca) }}
             </div>
-        </aside>
+        </nav>
 
-        <div class="area-principal">
-            <header class="topbar">
-                <button class="boton-menu-movil" onclick="document.getElementById('app').classList.add('menu-abierto')">
-                    <i class="fas fa-bars"></i>
+        <div class="principal">
+            <header class="barra-movil">
+                <button class="boton-icono" id="abrirRail" aria-label="Abrir navegación" aria-expanded="false" aria-controls="app">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
-                <a class="marca" href="{{ url_for('web.index') }}" style="color: var(--texto); padding: 0;">
-                    {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="" style="height: 26px;">{% endif %}
-                    <span style="font-size: 0.92rem;">{{ branding.company_name }}</span>
+                <a href="{{ url_for('web.index') }}" style="display:flex;align-items:center;gap:.55rem;color:var(--tinta);font-weight:600;min-width:0;">
+                    {{ marcas.logo_empresa(branding, 26) }}
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ branding.company_name }}</span>
                 </a>
-                <span style="width: 1.6rem;"></span>
             </header>
 
-            <main>
+            <main id="contenido">
                 {% with mensajes = get_flashed_messages(with_categories=true) %}
-                    {% for categoria, mensaje in mensajes %}
-                        <div class="aviso aviso-{{ 'ok' if categoria == 'success' else categoria }}">{{ mensaje }}</div>
-                    {% endfor %}
+                    {% if mensajes %}
+                        <div aria-live="polite">
+                            {% for categoria, mensaje in mensajes %}
+                                <div class="aviso aviso-{{ 'ok' if categoria == 'success' else 'error' }}">
+                                    <i class="fas {{ 'fa-circle-check' if categoria == 'success' else 'fa-circle-exclamation' }}" aria-hidden="true"></i>
+                                    <span>{{ mensaje }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 {% endwith %}
                 {% block contenido %}{% endblock %}
             </main>
         </div>
     </div>
     {% else %}
-    <div class="pagina-sola">
-        <main>
-            {% with mensajes = get_flashed_messages(with_categories=true) %}
-                {% for categoria, mensaje in mensajes %}
-                    <div class="aviso aviso-{{ 'ok' if categoria == 'success' else categoria }}">{{ mensaje }}</div>
-                {% endfor %}
-            {% endwith %}
-            {{ self.contenido() }}
-        </main>
-    </div>
+    <main id="contenido">
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% if mensajes %}
+                <div aria-live="polite" style="max-width:420px;margin:0 auto;">
+                    {% for categoria, mensaje in mensajes %}
+                        <div class="aviso aviso-{{ 'ok' if categoria == 'success' else 'error' }}">
+                            <i class="fas {{ 'fa-circle-check' if categoria == 'success' else 'fa-circle-exclamation' }}" aria-hidden="true"></i>
+                            <span>{{ mensaje }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {{ self.contenido() }}
+    </main>
+    {% endif %}
+
+    {% if con_rail %}
+    <script>
+        (function () {
+            const app = document.getElementById('app');
+            const boton = document.getElementById('abrirRail');
+            const velo = document.getElementById('velo');
+
+            function cerrar() {
+                app.classList.remove('rail-abierto');
+                boton.setAttribute('aria-expanded', 'false');
+            }
+
+            boton.addEventListener('click', function () {
+                const abierto = app.classList.toggle('rail-abierto');
+                boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+            });
+            velo.addEventListener('click', cerrar);
+            document.addEventListener('keydown', function (evento) {
+                if (evento.key === 'Escape') cerrar();
+            });
+        })();
+    </script>
     {% endif %}
 
     {% block scripts %}{% endblock %}

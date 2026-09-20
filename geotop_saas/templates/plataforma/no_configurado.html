@@ -1,19 +1,47 @@
 {% extends "plataforma/base.html" %}
+{% import "_marca.html" as marcas %}
 {% set mostrar_menu = false %}
-{% block title %}Panel de plataforma no configurado{% endblock %}
+
+{% block title %}Panel sin configurar · {{ marca.name }}{% endblock %}
+
+{% block estilos %}
+        .configurar { max-width: 580px; margin: 0 auto; padding: 6vh 0 3rem; }
+        .configurar .encabezado { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; margin-bottom: 1.75rem; }
+        .configurar h1 { font-size: 1.25rem; }
+        .configurar .intro { color: var(--acero); font-size: 0.9375rem; }
+        pre {
+            background: var(--grafito); color: #E3E9ED;
+            padding: 1.1rem; border-radius: var(--radio);
+            font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+            font-size: 0.8125rem; line-height: 1.7; overflow-x: auto;
+        }
+{% endblock %}
+
 {% block contenido %}
-    <div class="panel" style="max-width: 560px; margin: 8vh auto; padding: 2rem;">
-        <h1 style="font-size: 1.15rem; margin-bottom: 0.75rem;"><i class="fas fa-gear"></i> Panel de plataforma no configurado</h1>
-        <p style="color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 1rem;">
-            Para dar de alta empresas desde una pantalla hace falta un bucket de control, separado
-            del bucket de cada empresa, donde se guarda el registro de clientes.
-        </p>
-        <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">Define estas variables de entorno y vuelve a intentarlo:</p>
-        <pre style="background: var(--fondo); padding: 1rem; border-radius: 8px; font-size: 0.8rem; overflow-x: auto;">CONTROL_BUCKET=
+    <div class="configurar">
+        <div class="encabezado">
+            {{ marcas.simbolo_producto(40) }}
+            <h1>El panel de plataforma todavía no está configurado</h1>
+            <p class="intro">
+                Para dar de alta empresas desde una pantalla hace falta un bucket de control,
+                separado del de cada empresa, donde se guarda el registro de clientes.
+            </p>
+        </div>
+
+        <div class="tarjeta">
+            <div class="tarjeta-cuerpo">
+                <p style="font-size:.875rem;margin-bottom:.8rem;">Define estas variables de entorno y vuelve a entrar:</p>
+<pre>CONTROL_BUCKET=
 CONTROL_ENDPOINT=
 CONTROL_REGION=
 CONTROL_ACCESS_KEY_ID=
 CONTROL_SECRET_ACCESS_KEY=
 PLATFORM_ADMIN_PASSWORD=</pre>
+                <p style="font-size:.8125rem;color:var(--acero);margin-top:.9rem;">
+                    Mientras tanto, el sistema funciona igual: las empresas configuradas por variables
+                    de entorno siguen emitiendo y verificando certificados con normalidad.
+                </p>
+            </div>
+        </div>
     </div>
 {% endblock %}
