@@ -14,7 +14,7 @@ from functools import wraps
 from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
 
 from . import control, users
-from .billing import PLANS
+from .billing import FIRMA_ETIQUETAS, PLANS
 
 bp = Blueprint("plataforma", __name__, url_prefix="/plataforma")
 
@@ -149,7 +149,10 @@ def nueva_empresa():
             flash(f"Empresa «{tenant.branding.company_name}» dada de alta. Ya puede entrar {admin['email']}.", "success")
             return redirect(url_for("plataforma.panel"))
 
-    return render_template("plataforma/nueva_empresa.html", error=error, planes=PLANS, valores=request.form)
+    return render_template(
+        "plataforma/nueva_empresa.html", error=error, planes=PLANS,
+        valores=request.form, firma_etiquetas=FIRMA_ETIQUETAS,
+    )
 
 
 @bp.post("/empresas/<tenant_id>/activar")

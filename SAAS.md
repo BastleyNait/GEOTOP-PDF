@@ -264,3 +264,161 @@ Para ver la interfaz con datos de ejemplo (usuarios, certificados) sin bucket re
 python scripts/run_dev_preview.py
 # http://127.0.0.1:5055 — demo@empresa.com / demodemo123
 ```
+
+---
+
+## 9. Firma digital en Perú: costo, requisitos y alternativas
+
+Esto responde a la pregunta de fondo antes de fijar precios: ¿cuánto cuesta
+de verdad que un certificado quede firmado con validez legal, y hay alguna
+forma más barata de dar un resultado parecido?
+
+### El certificado que corresponde no es el más barato
+
+En Perú, la entidad competente en firmas digitales es
+[INDECOPI](https://www.gob.pe/institucion/indecopi/tema/firma-digital), que
+acredita a los Prestadores de Servicios de Certificación (PSC) autorizados
+para emitir certificados con validez legal. La lista oficial es el
+[ROPS](https://www.indecopi.gob.pe/web/firmas-digitales/lista-de-Servicios-de-confianza-trusted-services-list-tsl-)
+(Registro Oficial de Prestadores de Servicios de Certificación).
+
+Estos PSC venden varios tipos de certificado, y no todos sirven igual para
+este sistema, porque el sistema firma **sin que nadie esté presente en el
+momento** (el operador sube el PDF y se va; la firma ocurre sola en el
+servidor). Comparando precios de [Llama.pe](https://llama.pe/precios) (dos
+fuentes independientes, Llama.pe y [ABCiD](https://abcid.pe/), coinciden en
+el mismo precio para el mismo producto):
+
+| Tipo de certificado | Para quién es | 1 año | ¿Sirve para firmar sin nadie presente? |
+|---|---|---|---|
+| Persona natural (DNI/CE) | Una persona firmando a título propio | S/ 79 | No de forma limpia: identifica a una persona, no a la empresa |
+| Profesional | Un profesional colegiado | S/ 109 | Igual que el anterior |
+| Documentos electrónicos PDF | Una empresa, para firmar PDFs | S/ 177 | Zona gris: pensado para que alguien firme, no necesariamente para un servidor desatendido |
+| **Agente Automatizado / Sello Electrónico** | Una empresa, firma desatendida | **S/ 708** | **Sí — es exactamente para esto** |
+| Operador de Servicios Electrónicos (OSE) | Trámites ante SUNAT | S/ 944 | No aplica (es para facturación electrónica) |
+
+El de **Agente Automatizado** (también llamado "sello electrónico") es el
+que corresponde: la ley peruana (Decreto Legislativo 1310) lo define
+específicamente para que una persona jurídica firme electrónicamente **sin
+incorporar los datos de un representante legal**, pensado para sistemas
+automáticos como este. Con 2 o 3 años de vigencia sale más barato por año
+(Llama.pe: S/ 1180 por 2 años, S/ 1652 por 3 años → unos S/ 550-590 al año).
+Se entrega en formato **.p12**, que es exactamente lo que `signing.py` ya
+sabe cargar.
+
+**Requisitos para tramitarlo** (repetidos en Llama.pe y ABCiD):
+- DNI vigente del representante legal (el último emitido por RENIEC).
+- RUC de la empresa con código QR, con no más de 7 días de antigüedad.
+- Poder del representante legal vigente, con código QR, con no más de 3
+  meses de antigüedad.
+- Validación de identidad (puede tardar minutos o 1-2 días hábiles).
+
+**Tiempo de emisión:** entre 1 y 2 días hábiles después de pagar y validar
+la identidad.
+
+**Quién lo compra:** la empresa cliente, no nosotros. El certificado
+identifica a *su* razón social ante notario/RENIEC, así que el trámite
+(DNI, RUC, poder) lo tiene que hacer su representante legal. Nosotros
+recibimos el archivo `.p12` y la contraseña, los cargamos en
+`SIGNING_P12_BASE64` / `SIGNING_P12_PASSWORD`, y desde ahí el sistema firma
+solo. No revendemos certificados: sería asumir una responsabilidad legal
+que le corresponde a la empresa dueña del certificado.
+
+**Sello de tiempo (RFC 3161):** no encontramos un proveedor peruano con
+precio publicado para esto en particular. No hace falta que sea peruano —
+el protocolo es un estándar internacional (RFC 3161) y `signing.py` ya lo
+soporta vía `SIGNING_TIMESTAMP_URL`. Para empezar sin costo existen
+autoridades públicas como [FreeTSA](https://freetsa.org/) (gratis, sin
+garantía de disponibilidad); si el volumen lo justifica más adelante,
+proveedores internacionales como Sectigo o GlobalSign cobran del orden de
+$0.02-0.10 por sello o una suscripción anual, sin relación con el país de
+la empresa firmante.
+
+### La alternativa: emitir el certificado nosotros mismos
+
+Es técnicamente posible generar una autoridad certificadora propia y, con
+ella, un certificado de firma por cada empresa cliente, sin pasar por
+INDECOPI. Ya está implementado y probado (`scripts/emitir_certificado_propio.py`):
+genera una raíz una sola vez para toda la plataforma, y con ella emite un
+`.p12` por empresa, listo para pegar en `SIGNING_P12_BASE64`.
+
+**Lo que esto da de verdad:** el PDF queda firmado con una firma
+criptográfica real. Si alguien lo altera después de firmado -cambia una
+cifra, reemplaza una página-, cualquier lector de PDF (Adobe Reader
+incluido) lo detecta y lo marca como alterado. Eso es una integridad
+genuina, no cosmética. Lo probamos de punta a punta: se firma, se valida
+como intacta, y al alterar un carácter del PDF la validación lo marca roto
+-igual que con un certificado acreditado-.
+
+**Lo que NO da:** validez legal automática. Un certificado de una autoridad
+que no está en el ROPS de INDECOPI no lo reconoce ningún lector de PDF por
+defecto. En la prueba, el mismo PDF firmado se valida como `confiable: True`
+si se instala nuestra raíz como certificado de confianza, pero
+`confiable: False` -aunque `intacta: True`- si no se instala. Es decir: para
+un tercero que no instaló nuestra raíz, la firma se ve como "de un firmante
+desconocido", no como inválida, pero tampoco como reconocida. Sirve como
+control interno de integridad (auditoría, control de calidad, o para un
+cliente que confía en nosotros y no necesita más), pero no reemplaza una
+firma acreditada si hace falta que la reconozca automáticamente cualquier
+tercero, o si hay una obligación legal de usar una firma con ese respaldo.
+
+Por eso el catálogo de planes (sección 10) separa esto en dos niveles
+("Integridad" con sello propio, "Profesional" con firma acreditada), en vez
+de presentarlos como si dieran lo mismo.
+
+### Tipo de cambio de referencia
+
+Los precios de la sección siguiente se dan en soles y en dólares. El tipo
+de cambio usado como referencia es **S/ 3.36 por dólar** (BCRP, setiembre de
+2026). No se actualiza solo: si pasa mucho tiempo sin revisar esto, conviene
+chequear el tipo de cambio actual antes de anunciar precios nuevos.
+
+---
+
+## 10. Planes y precios (soles y dólares)
+
+La diferencia real entre planes no es cuántos certificados emite la
+empresa -eso es un límite razonable, pero secundario-. La diferencia real
+es **qué tan lejos llega el proceso de tres pasadas** descrito en la
+sección 1. Por eso cada plan dice explícitamente qué firma incluye.
+
+| | **Básico** | **Integridad** | **Profesional** |
+|---|---|---|---|
+| Precio | S/ 99 · US$ 29 /mes | S/ 199 · US$ 59 /mes | S/ 349 · US$ 99 /mes |
+| Firma digital | No | Sello propio (no acreditado) | Firma acreditada (INDECOPI) |
+| ¿Agiliza el proceso físico? | **No** — siguen las tres pasadas (imprimir, firmar y sellar a mano, escanear, subir, reimprimir el QR) | Sí — una sola pasada | Sí — una sola pasada, con validez legal plena |
+| Certificados/mes | 150 | 400 | 1500 |
+| Usuarios | 3 | 6 | 15 |
+| Costo aparte que paga la empresa | Ninguno | Ninguno (la raíz y el certificado los emitimos nosotros) | El certificado acreditado (~S/ 708/año ≈ S/ 59/mes), que la empresa compra y renueva directamente a un PSC |
+
+**Por qué el plan Básico existe y por qué no hay que disculparse por él:**
+es exactamente lo que GEOTOP usa hoy (con su tarifa particular de $15/mes,
+que es un precio ya negociado, no la referencia para un cliente nuevo). Sirve
+a una empresa que solo quiere dejar de tener los certificados sueltos en una
+carpeta y ganar una página de verificación pública por QR. No promete
+ahorrar tiempo porque no lo hace: el papel se sigue firmando y sellando a
+mano igual que siempre. Decirlo así en la venta, en vez de dejar que el
+cliente lo descubra solo, evita una mala sorpresa.
+
+**Por qué el plan Integridad es el punto medio real:** convierte el proceso
+en una sola pasada -la ganancia de tiempo más grande- sin que la empresa
+tenga que hacer ningún trámite ante un PSC. Es la opción correcta para
+quien quiere agilizar ya, y evaluar después si necesita el respaldo legal
+completo.
+
+**Por qué el plan Profesional no incluye el certificado en el precio:** el
+certificado identifica a la empresa cliente, no a nosotros, así que tiene
+que salir a su nombre. Cobrarlo como si fuera nuestro sería, además de
+técnicamente raro, asumir una responsabilidad legal ajena. Lo que sí
+cobramos es el software, el soporte, y la integración -que es lo que de
+verdad hacemos-.
+
+**Sobre el cobro en la plataforma (`billing.py`):** `BILLING_CURRENCY` fija
+en qué moneda se cobra de verdad en cada despliegue (Stripe cobra en una
+sola moneda por precio configurado); los dos números en pantalla son
+siempre informativos para que la empresa compare. Los tres niveles de firma
+(`"no"`, `"propia"`, `"acreditada"`) están en `billing.PLANS` como el campo
+`firma`, y son la base para más adelante bloquear en el código que una
+empresa del plan Básico no pueda simplemente activar `SIGNING_ENABLED` sin
+pasar por soporte -hoy es una distinción de venta, todavía no una
+restricción forzada en el código-.

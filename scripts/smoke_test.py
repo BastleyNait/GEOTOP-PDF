@@ -325,8 +325,8 @@ check("Muestra el plan Básico", "Básico".encode("utf-8") in r.data or b"Basico
 os.environ["STRIPE_SECRET_KEY"] = "sk_test_falsa"
 r = clienteNuevaEmpresa.get("/ajustes", headers={"Host": "clientenuevo.ejemplo.com"})
 check("GET /ajustes con Stripe activado -> 200", r.status_code == 200, str(r.status_code))
-r = clienteNuevaEmpresa.post("/api/facturacion/checkout", json={"plan": "pro"}, headers={"Host": "clientenuevo.ejemplo.com"})
-check("Checkout sin STRIPE_PRICE_PRO -> 400 controlado", r.status_code == 400, r.get_data(as_text=True))
+r = clienteNuevaEmpresa.post("/api/facturacion/checkout", json={"plan": "profesional"}, headers={"Host": "clientenuevo.ejemplo.com"})
+check("Checkout sin STRIPE_PRICE_PROFESIONAL -> 400 controlado", r.status_code == 400, r.get_data(as_text=True))
 del os.environ["STRIPE_SECRET_KEY"]
 
 

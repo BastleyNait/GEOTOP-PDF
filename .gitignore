@@ -47,3 +47,6 @@ uploads/
 Thumbs.db
 # Configuración de empresas (puede contener claves)
 tenants.json
+
+# Autoridad certificadora propia (Plan Integridad): nunca debe subirse
+certificado_raiz_propio/

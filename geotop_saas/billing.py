@@ -18,29 +18,74 @@ logger = logging.getLogger(__name__)
 
 ESTADO_KEY = "_facturacion/estado.json"
 
-# None en un límite significa "sin límite"
+# Moneda en la que se cobra de verdad en este despliegue ("pen" o "usd").
+# Los precios de PLANS siempre se muestran en soles y dólares a la vez -para
+# que la empresa vea el equivalente-, pero el cobro con Stripe ocurre en una
+# sola moneda por despliegue (el Price de Stripe ya está creado en esa
+# moneda; ver STRIPE_PRICE_<PLAN> más abajo).
+BILLING_CURRENCY = os.getenv("BILLING_CURRENCY", "pen")
+
+# Tipo de cambio de referencia (soles por dólar) solo para mostrar el
+# equivalente en pantalla cuando hace falta. No se actualiza solo: es una
+# foto de setiembre de 2026 (BCRP). Revisar SAAS.md antes de confiar en él
+# para algo más que una referencia.
+TIPO_CAMBIO_REFERENCIA = 3.36
+
+# None en un límite significa "sin límite".
+#
+# "firma" indica qué firma digital incluye el plan -es la diferencia real
+# entre planes, más que el volumen-. Ver SAAS.md, sección "Planes y precios":
+#   "no"         -> sin firma digital. El proceso físico sigue las tres
+#                   pasadas de siempre: imprimir, firmar y sellar a mano,
+#                   escanear, subir, y volver a imprimir el QR encima. Este
+#                   plan no agiliza nada, solo suma el respaldo en la nube y
+#                   la verificación pública por QR.
+#   "propia"     -> sello de la propia plataforma (certificado emitido por
+#                   nosotros, no acreditado por INDECOPI). Reduce el proceso
+#                   a una sola pasada y certifica que el PDF no se alteró
+#                   después de emitido, pero no tiene el respaldo legal de
+#                   una entidad acreditada -un lector de PDF ajeno no lo
+#                   valida como "firma electrónica" sin instalar antes
+#                   nuestro certificado raíz-.
+#   "acreditada" -> firma con el certificado digital acreditado por INDECOPI
+#                   que la propia empresa compra a un PSC (Llama.pe, ABCiD,
+#                   Camerfirma Perú...), tipo "Agente Automatizado"
+#                   (~S/708 al año, aparte de esta suscripción -no lo
+#                   revendemos nosotros-). Una sola pasada y validez legal
+#                   plena, reconocida por cualquier lector de PDF.
 PLANS = {
     "basico": {
         "name": "Básico",
-        "price_monthly": 29,
-        "currency": "usd",
-        "max_certificados_mes": 100,
+        "price_pen": 99,
+        "price_usd": 29,
+        "firma": "no",
+        "max_certificados_mes": 150,
         "max_usuarios": 3,
     },
-    "pro": {
-        "name": "Pro",
-        "price_monthly": 79,
-        "currency": "usd",
-        "max_certificados_mes": 500,
-        "max_usuarios": 10,
+    "integridad": {
+        "name": "Integridad",
+        "price_pen": 199,
+        "price_usd": 59,
+        "firma": "propia",
+        "max_certificados_mes": 400,
+        "max_usuarios": 6,
     },
-    "ilimitado": {
-        "name": "Ilimitado",
-        "price_monthly": 149,
-        "currency": "usd",
-        "max_certificados_mes": None,
-        "max_usuarios": None,
+    "profesional": {
+        "name": "Profesional",
+        "price_pen": 349,
+        "price_usd": 99,
+        "firma": "acreditada",
+        "max_certificados_mes": 1500,
+        "max_usuarios": 15,
     },
+}
+
+# Texto para mostrar junto a cada nivel de firma (settings.html y la lista
+# de planes al dar de alta una empresa lo usan para no repetir el condicional).
+FIRMA_ETIQUETAS = {
+    "no": "Sin firma digital",
+    "propia": "Sello propio (no acreditado)",
+    "acreditada": "Firma acreditada (INDECOPI)",
 }
 
 DEFAULT_STATE = {"status": "activo", "stripe_customer_id": None, "stripe_subscription_id": None, "current_period_end": None}
@@ -52,7 +97,13 @@ class LimiteAlcanzado(Exception):
 
 def plan_info(tenant):
     if tenant.plan == "manual":
-        return {"name": "Despliegue propio", "price_monthly": 0, "currency": "usd", "max_certificados_mes": None, "max_usuarios": None}
+        # Despliegue propio (como el de GEOTOP hoy): no hay límites ni cobro
+        # por este sistema, pero igual mostramos si la firma está activa.
+        firma = "acreditada" if tenant.signing.enabled else "no"
+        return {
+            "name": "Despliegue propio", "price_pen": 0, "price_usd": 0,
+            "firma": firma, "max_certificados_mes": None, "max_usuarios": None,
+        }
     return PLANS.get(tenant.plan, PLANS["basico"])
 
 

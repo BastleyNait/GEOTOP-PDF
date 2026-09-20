@@ -65,7 +65,7 @@
                         <select id="plan" name="plan">
                             {% for id, plan in planes.items() %}
                                 <option value="{{ id }}" {{ 'selected' if valores.get('plan') == id else '' }}>
-                                    {{ plan.name }} — ${{ plan.price_monthly }} al mes
+                                    {{ plan.name }} — S/ {{ plan.price_pen }} · US$ {{ plan.price_usd }} al mes ({{ firma_etiquetas.get(plan.firma, plan.firma) }})
                                 </option>
                             {% endfor %}
                         </select>

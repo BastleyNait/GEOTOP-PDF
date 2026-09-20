@@ -85,6 +85,7 @@ def settings():
         uso=uso,
         stripe_activo=billing.stripe_enabled(),
         planes=billing.PLANS,
+        firma_etiquetas=billing.FIRMA_ETIQUETAS,
     )
 
 

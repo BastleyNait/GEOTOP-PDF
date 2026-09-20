@@ -17,15 +17,18 @@
         .barra-uso span { display: block; height: 100%; background: var(--acento); }
         .barra-uso.alta span { background: var(--atencion); }
 
-        .planes { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 1.2rem; }
+        .planes { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 1.2rem; }
         .plan {
+            display: flex; flex-direction: column; align-items: center;
             border: 1px solid var(--linea); border-radius: var(--radio);
             padding: 0.9rem; text-align: center;
         }
         .plan.actual { border-color: var(--acento); background: var(--info-fondo); }
         .plan .nombre { font-size: 0.875rem; font-weight: 600; }
-        .plan .precio { font-size: 1.25rem; font-weight: 600; margin: 0.15rem 0 0.6rem; }
+        .plan .precio { font-size: 1.25rem; font-weight: 600; margin: 0.15rem 0 0; }
         .plan .precio small { font-size: 0.75rem; font-weight: 400; color: var(--acero); }
+        .plan .precio-alterno { font-size: 0.75rem; color: var(--acero); margin-bottom: 0.6rem; }
+        .plan .btn, .plan .etiqueta-valido.actual-marca { width: 100%; }
 {% endblock %}
 
 {% block contenido %}
@@ -167,7 +170,14 @@
                 {% else %}
                     <table class="ficha" style="margin-bottom:1.2rem;">
                         <tbody>
-                            <tr><th scope="row">Plan actual</th><td>{{ uso.plan.name }} — ${{ uso.plan.price_monthly }} al mes</td></tr>
+                            <tr>
+                                <th scope="row">Plan actual</th>
+                                <td>{{ uso.plan.name }} — S/ {{ uso.plan.price_pen }} · US$ {{ uso.plan.price_usd }} al mes</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Firma digital</th>
+                                <td>{{ firma_etiquetas.get(uso.plan.firma, uso.plan.firma) }}</td>
+                            </tr>
                             <tr>
                                 <th scope="row">Estado</th>
                                 <td>
@@ -207,7 +217,11 @@
                             {% for id, plan in planes.items() %}
                                 <div class="plan {{ 'actual' if id == tenant.plan else '' }}">
                                     <p class="nombre">{{ plan.name }}</p>
-                                    <p class="precio">${{ plan.price_monthly }}<small>/mes</small></p>
+                                    <p class="precio">S/ {{ plan.price_pen }}<small>/mes</small></p>
+                                    <p class="precio-alterno">US$ {{ plan.price_usd }}/mes</p>
+                                    <span class="etiqueta etiqueta-{{ 'valido' if plan.firma == 'acreditada' else ('atencion' if plan.firma == 'propia' else 'neutra') }}" style="margin-bottom:.7rem;">
+                                        {{ firma_etiquetas.get(plan.firma, plan.firma) }}
+                                    </span>
                                     {% if id == tenant.plan %}
                                         <span class="etiqueta etiqueta-valido">Plan actual</span>
                                     {% else %}
