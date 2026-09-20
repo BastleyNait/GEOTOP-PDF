@@ -394,6 +394,62 @@
         .modal-caja h2 { margin-bottom: 1.1rem; }
         .modal-acciones { display: flex; gap: 0.65rem; justify-content: flex-end; margin-top: 1.4rem; }
 
+        /* ----- notificaciones -----
+           Sustituyen al alert() del navegador: mismas superficies y tipografía
+           que el resto del producto, apiladas como una bitácora breve. */
+
+        .notificaciones {
+            position: fixed;
+            top: 1.1rem;
+            right: 1.1rem;
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            width: min(380px, calc(100vw - 2.2rem));
+            pointer-events: none;
+        }
+
+        .notificacion {
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.65rem;
+            padding: 0.8rem 0.95rem;
+            background: var(--superficie);
+            border: 1px solid var(--linea);
+            border-left: 3px solid var(--acero-claro);
+            border-radius: var(--radio);
+            box-shadow: var(--sombra-elevada);
+            font-size: 0.875rem;
+            color: var(--tinta);
+            animation: notificacion-entrar .18s ease;
+        }
+        .notificacion-icono { margin-top: 0.1rem; flex-shrink: 0; }
+        .notificacion-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .notificacion-cerrar {
+            flex-shrink: 0; background: none; border: none; color: var(--acero-claro);
+            cursor: pointer; padding: 0.15rem 0.3rem; margin: -0.15rem -0.3rem 0 0;
+            border-radius: var(--radio-chico); transition: background-color .12s ease, color .12s ease;
+        }
+        .notificacion-cerrar:hover { background: var(--linea-suave); color: var(--tinta); }
+
+        .notificacion-ok { border-left-color: var(--valido); }
+        .notificacion-ok .notificacion-icono { color: var(--valido); }
+        .notificacion-error { border-left-color: var(--anulado); }
+        .notificacion-error .notificacion-icono { color: var(--anulado); }
+        .notificacion-info { border-left-color: var(--acento); }
+        .notificacion-info .notificacion-icono { color: var(--acento); }
+
+        .notificacion.saliendo { animation: notificacion-salir .15s ease forwards; }
+
+        @keyframes notificacion-entrar { from { opacity: 0; transform: translateY(-6px); } }
+        @keyframes notificacion-salir { to { opacity: 0; transform: translateX(10px); } }
+
+        @media (max-width: 620px) {
+            .notificaciones { top: auto; bottom: 1rem; right: 1rem; left: 1rem; width: auto; }
+        }
+
         /* ----- carga ----- */
 
         .girando {
@@ -545,6 +601,20 @@
     </main>
     {% endif %}
 
+    <!-- Notificaciones y confirmaciones: reemplazan alert()/confirm() del navegador -->
+    <div class="notificaciones" id="notificaciones" role="status" aria-live="polite"></div>
+
+    <div class="modal" id="modalConfirmar" role="alertdialog" aria-modal="true" aria-labelledby="confirmarTitulo" aria-describedby="confirmarMensaje">
+        <div class="modal-caja">
+            <h2 id="confirmarTitulo">Confirmar acción</h2>
+            <p id="confirmarMensaje" style="color:var(--acero);font-size:.9rem;"></p>
+            <div class="modal-acciones">
+                <button type="button" class="btn btn-suave" id="confirmarCancelar">Cancelar</button>
+                <button type="button" class="btn btn-peligro" id="confirmarAceptar">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
     {% if con_rail %}
     <script>
         (function () {
@@ -568,6 +638,102 @@
         })();
     </script>
     {% endif %}
+
+    <script>
+        // avisar(mensaje, tipo) muestra una notificación flotante ('ok' | 'error' | 'info').
+        // Sustituye a alert(): no bloquea la página y usa el mismo lenguaje visual.
+        window.avisar = function (mensaje, tipo) {
+            tipo = (tipo === 'ok' || tipo === 'error') ? tipo : 'info';
+            const contenedor = document.getElementById('notificaciones');
+            if (!contenedor) return;
+
+            const iconos = { ok: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info' };
+
+            const nota = document.createElement('div');
+            nota.className = 'notificacion notificacion-' + tipo;
+
+            const icono = document.createElement('i');
+            icono.className = 'fas ' + iconos[tipo] + ' notificacion-icono';
+            icono.setAttribute('aria-hidden', 'true');
+
+            const texto = document.createElement('span');
+            texto.className = 'notificacion-texto';
+            texto.textContent = mensaje;
+
+            const cerrar = document.createElement('button');
+            cerrar.type = 'button';
+            cerrar.className = 'notificacion-cerrar';
+            cerrar.setAttribute('aria-label', 'Cerrar notificación');
+            cerrar.innerHTML = '<i class="fas fa-xmark" aria-hidden="true"></i>';
+
+            nota.append(icono, texto, cerrar);
+            contenedor.appendChild(nota);
+
+            let quitada = false;
+            const quitar = function () {
+                if (quitada) return;
+                quitada = true;
+                clearTimeout(temporizador);
+                nota.classList.add('saliendo');
+                // La animación de salida quita el elemento; si no llega a
+                // dispararse (pestaña en segundo plano, animación
+                // interrumpida), este respaldo igual lo retira del DOM.
+                nota.addEventListener('animationend', function () { nota.remove(); }, { once: true });
+                setTimeout(function () { nota.remove(); }, 220);
+            };
+            const temporizador = setTimeout(quitar, tipo === 'error' ? 8000 : 5000);
+            cerrar.addEventListener('click', quitar);
+        };
+
+        // confirmar(mensaje) o confirmar({ titulo, mensaje, textoConfirmar, peligro })
+        // devuelve una promesa: true si se confirma, false si se cancela.
+        // Sustituye a confirm(): un diálogo con la misma apariencia que el resto del panel.
+        window.confirmar = function (opciones) {
+            if (typeof opciones === 'string') opciones = { mensaje: opciones };
+            const {
+                titulo = 'Confirmar acción',
+                mensaje = '',
+                textoConfirmar = 'Confirmar',
+                textoCancelar = 'Cancelar',
+                peligro = true,
+            } = opciones || {};
+
+            return new Promise(function (resolve) {
+                const modal = document.getElementById('modalConfirmar');
+                const botonAceptar = document.getElementById('confirmarAceptar');
+                const botonCancelar = document.getElementById('confirmarCancelar');
+                const focoPrevio = document.activeElement;
+
+                document.getElementById('confirmarTitulo').textContent = titulo;
+                document.getElementById('confirmarMensaje').textContent = mensaje;
+                botonAceptar.textContent = textoConfirmar;
+                botonCancelar.textContent = textoCancelar;
+                botonAceptar.className = 'btn ' + (peligro ? 'btn-peligro' : 'btn-primario');
+
+                function cerrar(resultado) {
+                    modal.classList.remove('abierto');
+                    document.removeEventListener('keydown', alEscape);
+                    botonAceptar.removeEventListener('click', alAceptar);
+                    botonCancelar.removeEventListener('click', alCancelar);
+                    modal.removeEventListener('click', alFondo);
+                    if (focoPrevio && focoPrevio.focus) focoPrevio.focus();
+                    resolve(resultado);
+                }
+                function alAceptar() { cerrar(true); }
+                function alCancelar() { cerrar(false); }
+                function alEscape(evento) { if (evento.key === 'Escape') cerrar(false); }
+                function alFondo(evento) { if (evento.target === modal) cerrar(false); }
+
+                botonAceptar.addEventListener('click', alAceptar);
+                botonCancelar.addEventListener('click', alCancelar);
+                document.addEventListener('keydown', alEscape);
+                modal.addEventListener('click', alFondo);
+
+                modal.classList.add('abierto');
+                botonCancelar.focus();
+            });
+        };
+    </script>
 
     {% block scripts %}{% endblock %}
 </body>

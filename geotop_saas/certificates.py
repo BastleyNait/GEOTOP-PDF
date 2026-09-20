@@ -31,9 +31,14 @@ from .storage import safe_key
 
 logger = logging.getLogger(__name__)
 
-# Prefijos internos: no son carpetas de la empresa y no se muestran
+# Prefijos internos: no son carpetas de la empresa y no se muestran.
+# Por convención, todo lo que el sistema guarda para sí mismo empieza con
+# guion bajo (_registro, _entrada, _usuarios, _actividad, _facturacion,
+# _config...). is_internal() detecta esto por convención, no por una lista
+# de prefijos: así un prefijo interno nuevo no se cuela en el explorador de
+# certificados como pasó con _usuarios/ y _actividad/ (exponía y dejaba
+# borrar el índice de usuarios y el registro de actividad).
 REGISTRY_PREFIX = "_registro"
-INTERNAL_PREFIXES = ("_registro/", "_entrada/")
 PLACEHOLDER = ".folder_placeholder"
 
 
@@ -71,7 +76,8 @@ def build_key(folder, filename, prefix="certificados"):
 
 
 def is_internal(key):
-    return key.startswith(INTERNAL_PREFIXES) or key.endswith(PLACEHOLDER)
+    primer_segmento = key.split("/", 1)[0]
+    return primer_segmento.startswith("_") or key.endswith(PLACEHOLDER)
 
 
 def process(storage, tenant, pdf_parts, filename, folder=None, sign=True):
@@ -225,7 +231,8 @@ def folder_structure(archivos):
         key = archivo["name"]
         if is_internal(key):
             # La carpeta sí se registra aunque el placeholder no se muestre
-            if key.endswith(PLACEHOLDER) and not key.startswith(INTERNAL_PREFIXES):
+            # (pero no si la carpeta misma es interna, como "_entrada")
+            if key.endswith(PLACEHOLDER) and not key.split("/", 1)[0].startswith("_"):
                 carpeta = "/".join(key.split("/")[:-1])
                 carpetas.setdefault(carpeta, {"name": carpeta, "files": []})
             continue

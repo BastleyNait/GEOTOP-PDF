@@ -242,7 +242,7 @@
         });
         const datos = await respuesta.json();
         if (respuesta.ok) window.location.href = datos.url;
-        else alert(datos.error || 'No se pudo continuar. Vuelve a intentarlo.');
+        else avisar(datos.error || 'No se pudo continuar. Vuelve a intentarlo.', 'error');
     }
 
     document.querySelectorAll('[data-plan]').forEach(boton => {

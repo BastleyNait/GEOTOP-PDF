@@ -368,14 +368,19 @@
         const borrar = fila.querySelector('.accion-borrar');
         borrar.setAttribute('aria-label', 'Eliminar ' + archivo.filename);
         borrar.addEventListener('click', async () => {
-            if (!confirm('¿Eliminar «' + archivo.filename + '»? El certificado dejará de estar disponible y su QR impreso dejará de funcionar.')) return;
+            const confirmado = await confirmar({
+                titulo: 'Eliminar certificado',
+                mensaje: '¿Eliminar «' + archivo.filename + '»? El certificado dejará de estar disponible y su QR impreso dejará de funcionar.',
+                textoConfirmar: 'Eliminar',
+            });
+            if (!confirmado) return;
             const respuesta = await fetch('/api/eliminar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ key: archivo.key })
             });
-            if (respuesta.ok) fila.remove();
-            else alert('No se pudo eliminar el certificado. Vuelve a intentarlo.');
+            if (respuesta.ok) { fila.remove(); avisar('Certificado eliminado.', 'ok'); }
+            else avisar('No se pudo eliminar el certificado. Vuelve a intentarlo.', 'error');
         });
 
         return fila;
@@ -515,7 +520,7 @@
         });
         this.disabled = false;
         if (respuesta.ok) location.reload();
-        else alert('No se pudo mover el certificado. Vuelve a intentarlo.');
+        else avisar('No se pudo mover el certificado. Vuelve a intentarlo.', 'error');
     });
 
     document.getElementById('abrirNuevaCarpeta').addEventListener('click', () => abrirModal('modalCarpeta'));
@@ -547,14 +552,19 @@
     const botonEliminarCarpeta = document.getElementById('botonEliminarCarpeta');
     if (botonEliminarCarpeta) {
         botonEliminarCarpeta.addEventListener('click', async () => {
-            if (!confirm('¿Eliminar esta carpeta y todos sus certificados? No se puede deshacer.')) return;
+            const confirmado = await confirmar({
+                titulo: 'Eliminar carpeta',
+                mensaje: '¿Eliminar esta carpeta y todos sus certificados? No se puede deshacer.',
+                textoConfirmar: 'Eliminar carpeta',
+            });
+            if (!confirmado) return;
             const respuesta = await fetch('/api/carpetas/eliminar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ folder: CARPETA_ACTUAL })
             });
             if (respuesta.ok) location.href = '/archivos';
-            else alert('No se pudo eliminar la carpeta. Vuelve a intentarlo.');
+            else avisar('No se pudo eliminar la carpeta. Vuelve a intentarlo.', 'error');
         });
     }
 
