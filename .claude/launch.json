@@ -7,7 +7,8 @@
       "runtimeArgs": [
         "app.py"
       ],
-      "port": 8080
+      "port": 8080,
+      "autoPort": true
     },
     {
       "name": "saas",
@@ -15,7 +16,8 @@
       "runtimeArgs": [
         "wsgi.py"
       ],
-      "port": 8081
+      "port": 8081,
+      "autoPort": true
     },
     {
       "name": "manual-preview",
@@ -23,7 +25,8 @@
       "runtimeArgs": [
         "scripts/run_dev_preview.py"
       ],
-      "port": 5055
+      "port": 5055,
+      "autoPort": true
     }
   ]
 }
