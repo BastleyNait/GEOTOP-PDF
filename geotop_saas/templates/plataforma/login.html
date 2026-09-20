@@ -1,0 +1,51 @@
+{% extends "plataforma/base.html" %}
+{% set mostrar_menu = false %}
+{% block title %}Entrar - Panel de plataforma{% endblock %}
+{% block estilos %}
+        .caja-login { max-width: 400px; margin: 8vh auto; padding: 2rem; }
+        .caja-login h1 { text-align: center; margin-bottom: 1.5rem; font-size: 1.1rem; }
+        .subtitulo { text-align: center; color: var(--texto-suave); font-size: 0.85rem; margin-bottom: 1.25rem; }
+{% endblock %}
+{% block contenido %}
+    <div class="panel caja-login">
+        <h1><i class="fas fa-layer-group"></i> Panel de plataforma</h1>
+        {% if error %}<div class="aviso aviso-error">{{ error }}</div>{% endif %}
+
+        {% if migracion %}
+            <p class="subtitulo">Primer ingreso: crea la cuenta del administrador de la plataforma con la contraseña de arranque (PLATFORM_ADMIN_PASSWORD).</p>
+            <form method="post">
+                <div class="campo">
+                    <label for="current_password">Contraseña de arranque</label>
+                    <input type="password" id="current_password" name="current_password" autofocus required>
+                </div>
+                <div class="campo">
+                    <label for="name">Tu nombre</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="campo">
+                    <label for="email">Tu correo</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="campo">
+                    <label for="password">Contraseña personal</label>
+                    <input type="password" id="password" name="password" required minlength="8">
+                </div>
+                <input type="hidden" name="siguiente" value="{{ siguiente }}">
+                <button type="submit" class="btn btn-primario" style="width: 100%;">Crear cuenta y entrar</button>
+            </form>
+        {% else %}
+            <form method="post">
+                <div class="campo">
+                    <label for="email">Correo</label>
+                    <input type="email" id="email" name="email" autofocus required>
+                </div>
+                <div class="campo">
+                    <label for="password">Contraseña</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <input type="hidden" name="siguiente" value="{{ siguiente }}">
+                <button type="submit" class="btn btn-primario" style="width: 100%;">Entrar</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

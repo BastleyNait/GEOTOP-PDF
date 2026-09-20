@@ -18,6 +18,8 @@ sin reescribir la aplicación.
 
 import json
 import os
+import threading
+import time
 from dataclasses import dataclass, field, replace
 
 
@@ -103,6 +105,12 @@ class Tenant:
     host: str = ""
     # URL pública de la app, usada para armar el enlace del QR
     public_url: str = ""
+    # Plan de suscripción. "manual" = despliegue propio, sin límites ni cobro
+    # (empresa única por variables de entorno). Las que se dan de alta desde
+    # el panel de plataforma reciben un plan real (ver billing.py).
+    plan: str = "manual"
+    # Se apaga si la suscripción se vence o el panel de plataforma la suspende
+    active: bool = True
 
     def verification_url(self, certificate_id):
         """
@@ -198,7 +206,65 @@ def _tenant_from_dict(tenant_id, data, base):
         auth=_merge(base.auth, data.get("auth")),
         host=data.get("host", ""),
         public_url=data.get("public_url", base.public_url),
+        plan=data.get("plan", base.plan),
+        active=data.get("active", True),
     )
+
+
+def apply_overrides(tenant, overrides):
+    """
+    Aplica ajustes guardados desde el panel (posición del QR, colores de
+    marca, firma) sobre la configuración base que vino de variables de
+    entorno o del panel de plataforma. Solo cambia los campos presentes en
+    'overrides'; el resto queda igual.
+    """
+    if not overrides:
+        return tenant
+    return replace(
+        tenant,
+        qr=_merge(tenant.qr, overrides.get("qr")),
+        branding=_merge(tenant.branding, overrides.get("branding")),
+        signing=_merge(tenant.signing, overrides.get("signing")),
+    )
+
+
+_tenant_state_cache = {}
+_tenant_state_lock = threading.Lock()
+TENANT_STATE_TTL = 20  # segundos
+
+
+def tenant_state(tenant, storage):
+    """
+    Datos de la empresa que no vienen de variables de entorno: ajustes
+    guardados desde el panel y la lista de usuarios con nombre. Se cachean
+    unos segundos para no leer el bucket en cada petición.
+    """
+    with _tenant_state_lock:
+        cacheado = _tenant_state_cache.get(tenant.id)
+        if cacheado and time.time() - cacheado[0] < TENANT_STATE_TTL:
+            return cacheado[1]
+
+    from . import users  # import diferido: evita un ciclo de imports
+
+    estado = {
+        "overrides": storage.get_json("_config/overrides.json") or {},
+        "users": users.list_users(storage),
+    }
+    with _tenant_state_lock:
+        _tenant_state_cache[tenant.id] = (time.time(), estado)
+    return estado
+
+
+def invalidate_tenant_state(tenant_id):
+    """Se llama tras guardar ajustes o cambiar usuarios, para que se vean sin esperar el TTL."""
+    with _tenant_state_lock:
+        _tenant_state_cache.pop(tenant_id, None)
+
+
+def resolve_tenant_with_state(tenant, storage):
+    """Resuelve la empresa con sus overrides aplicados y su lista de usuarios."""
+    estado = tenant_state(tenant, storage)
+    return apply_overrides(tenant, estado["overrides"]), estado
 
 
 def load_tenants():

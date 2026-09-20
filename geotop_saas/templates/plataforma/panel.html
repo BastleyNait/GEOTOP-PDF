@@ -1,0 +1,61 @@
+{% extends "plataforma/base.html" %}
+{% block title %}Empresas - Panel de plataforma{% endblock %}
+{% block estilos %}
+        .cabecera-panel { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
+        .cabecera-panel h1 { font-size: 1.3rem; }
+        table.empresas { width: 100%; border-collapse: collapse; }
+        table.empresas th, table.empresas td { padding: 0.85rem 1rem; text-align: left; font-size: 0.87rem; border-bottom: 1px solid var(--borde); }
+        table.empresas th { color: var(--texto-suave); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .etiqueta { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+        .activa { background: #f0fff4; color: #22543d; }
+        .suspendida { background: #fff5f5; color: #c53030; }
+        .vacio { text-align: center; padding: 3rem; color: var(--texto-suave); }
+{% endblock %}
+{% block contenido %}
+    <div class="cabecera-panel">
+        <h1>Empresas ({{ empresas|length }})</h1>
+        <a class="btn btn-primario" href="{{ url_for('plataforma.nueva_empresa') }}"><i class="fas fa-plus"></i> Nueva empresa</a>
+    </div>
+
+    <div class="panel">
+        {% if not empresas %}
+            <div class="vacio">
+                <i class="fas fa-building" style="font-size: 2rem; margin-bottom: 0.75rem; display: block;"></i>
+                Todavía no diste de alta ninguna empresa.
+            </div>
+        {% else %}
+            <table class="empresas">
+                <thead>
+                    <tr><th>Empresa</th><th>Identificador</th><th>Dominio</th><th>Plan</th><th>Estado</th><th>Alta</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for empresa in empresas %}
+                        <tr>
+                            <td>{{ empresa.company_name }}</td>
+                            <td><code>{{ empresa.id }}</code></td>
+                            <td>{{ empresa.host or '—' }}</td>
+                            <td>{{ planes.get(empresa.plan, {}).get('name', empresa.plan) }}</td>
+                            <td>
+                                {% if empresa.active %}
+                                    <span class="etiqueta activa">activa</span>
+                                {% else %}
+                                    <span class="etiqueta suspendida">suspendida</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ empresa.created_at[:10] if empresa.created_at else '—' }}</td>
+                            <td>
+                                <form method="post" action="{{ url_for('plataforma.desactivar_empresa' if empresa.active else 'plataforma.activar_empresa', tenant_id=empresa.id) }}" style="display:inline;">
+                                    {% if empresa.active %}
+                                        <button type="submit" class="btn btn-peligro" style="padding:0.35rem 0.7rem; font-size:0.78rem;">Suspender</button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-suave" style="padding:0.35rem 0.7rem; font-size:0.78rem;">Reactivar</button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

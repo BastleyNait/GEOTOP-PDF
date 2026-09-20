@@ -13,14 +13,19 @@ No escribe nada en disco, así que puede correr en funciones serverless.
 import logging
 import os
 
-from flask import Flask, g, request
+from flask import Flask, g, render_template, request, session
 
-from .config import load_tenants, resolve_tenant
+from .config import load_tenants, resolve_tenant, resolve_tenant_with_state
 from .storage import CachedStorage
 
 logger = logging.getLogger(__name__)
 
 _storages = {}
+
+# Rutas que no pertenecen a ninguna empresa: el panel de plataforma (da de
+# alta empresas) y los webhooks de servicios externos (traen su propio id
+# de empresa en el payload, no en el dominio).
+TENANT_LESS_PREFIXES = ("/plataforma", "/webhooks/")
 
 
 def get_storage(tenant):
@@ -31,6 +36,16 @@ def get_storage(tenant):
         storage = CachedStorage(tenant.storage, ttl=ttl)
         _storages[tenant.id] = storage
     return storage
+
+
+def get_tenants():
+    """Empresas por variables de entorno / TENANTS_JSON, más las dadas de
+    alta desde el panel de plataforma (si CONTROL_BUCKET está configurado)."""
+    from . import control
+
+    tenants = dict(load_tenants())
+    tenants.update(control.load_dynamic_tenants())
+    return tenants
 
 
 def create_app():
@@ -50,17 +65,36 @@ def create_app():
         )
 
     app.config["MAX_CONTENT_LENGTH"] = int(os.getenv("MAX_UPLOAD_MB", "16")) * 1024 * 1024
-    app.config["TENANTS"] = load_tenants()
     app.config["PROCESS_TIMEOUT_SECONDS"] = int(os.getenv("PROCESS_TIMEOUT_SECONDS", "50"))
 
     @app.before_request
     def _resolve_tenant():
-        tenants = app.config["TENANTS"]
+        if request.path.startswith(TENANT_LESS_PREFIXES):
+            return None
+
+        tenants = get_tenants()
         tenant = resolve_tenant(tenants, request.host)
         if tenant is None:
             return ("Empresa no encontrada para este dominio", 404)
+
+        storage = get_storage(tenant)
+        tenant, estado = resolve_tenant_with_state(tenant, storage)
+
+        if not tenant.active:
+            return render_template("suspendida.html", tenant=tenant, branding=tenant.branding), 402
+
         g.tenant = tenant
-        g.storage = get_storage(tenant)
+        g.storage = storage
+        g.tenant_has_users = bool(estado["users"])
+        g.user = None
+
+        if session.get("tenant_id") == tenant.id:
+            user_id = session.get("user_id")
+            if user_id:
+                g.user = next(
+                    (u for u in estado["users"] if u["id"] == user_id and u.get("active", True)),
+                    None,
+                )
         return None
 
     @app.context_processor
@@ -69,15 +103,20 @@ def create_app():
         return {
             "tenant": tenant,
             "branding": tenant.branding if tenant else None,
+            "current_user": getattr(g, "user", None),
         }
 
     from .auth import bp as auth_bp
     from .api import bp as api_bp
     from .web import bp as web_bp
+    from .plataforma import bp as plataforma_bp
+    from .webhooks import bp as webhooks_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(web_bp)
+    app.register_blueprint(plataforma_bp)
+    app.register_blueprint(webhooks_bp)
 
     @app.errorhandler(413)
     def _too_large(_error):

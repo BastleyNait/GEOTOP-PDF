@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}Posición del QR - {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .cabecera-seccion { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
+        .cabecera-seccion h1 { font-size: 1.3rem; }
+        .cabecera-seccion p { color: var(--texto-suave); font-size: 0.85rem; margin-top: 0.2rem; max-width: 60ch; }
+
+        .editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 1.25rem; align-items: start; }
+
+        .lienzo-caja { padding: 1.25rem; }
+        .lienzo-envoltorio {
+            position: relative;
+            margin: 0 auto;
+            border: 1px solid var(--borde);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+            background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+            max-width: 100%;
+        }
+        .lienzo-envoltorio canvas { display: block; max-width: 100%; height: auto; }
+
+        .caja-qr {
+            position: absolute;
+            border: 2px solid var(--acento);
+            background: rgba(74, 111, 165, 0.08);
+            cursor: grab;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .caja-qr:active { cursor: grabbing; }
+        .caja-qr img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+        .asa {
+            position: absolute;
+            width: 14px; height: 14px;
+            right: -7px; bottom: -7px;
+            background: var(--acento);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: nwse-resize;
+        }
+
+        .panel-lateral { padding: 1.5rem; position: sticky; top: 1.5rem; }
+        .panel-lateral h2 { font-size: 0.95rem; margin-bottom: 1rem; }
+        .panel-lateral .campo input, .panel-lateral .campo select { font-size: 0.88rem; }
+        .fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+        .ayuda-corta { font-size: 0.78rem; color: var(--texto-suave); margin-top: -0.6rem; margin-bottom: 1rem; }
+        .acciones-editor { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; }
+        .cargando-pdf { text-align: center; padding: 3rem; color: var(--texto-suave); }
+
+        @media (max-width: 900px) {
+            .editor { grid-template-columns: 1fr; }
+            .panel-lateral { position: static; }
+        }
+{% endblock %}
+
+{% block contenido %}
+    <div class="cabecera-seccion">
+        <div>
+            <h1><i class="fas fa-qrcode"></i> Posición del QR sobre el certificado</h1>
+            <p>Arrastra el QR sobre la vista previa hasta donde quede bien en el diseño de tu certificado. Usa la esquina para cambiar el tamaño.</p>
+        </div>
+    </div>
+
+    <div id="aviso" class="aviso aviso-error" hidden></div>
+
+    <div class="editor">
+        <section class="panel lienzo-caja">
+            <div id="cargando" class="cargando-pdf"><span class="girando"></span> Cargando la plantilla...</div>
+            <div class="lienzo-envoltorio" id="envoltorio" hidden>
+                <canvas id="lienzo"></canvas>
+                <div class="caja-qr" id="cajaQr">
+                    <img id="imagenQr" alt="QR">
+                    <div class="asa" id="asa"></div>
+                </div>
+            </div>
+        </section>
+
+        <aside class="panel panel-lateral">
+            <h2>Ajustes finos</h2>
+            <div class="fila-doble">
+                <div class="campo">
+                    <label for="campoX">X (pt)</label>
+                    <input type="number" id="campoX" step="1">
+                </div>
+                <div class="campo">
+                    <label for="campoY">Y (pt)</label>
+                    <input type="number" id="campoY" step="1">
+                </div>
+            </div>
+            <div class="campo">
+                <label for="campoSize">Tamaño (pt)</label>
+                <input type="number" id="campoSize" step="1" min="10" max="300">
+            </div>
+            <div class="campo">
+                <label for="campoPagina">Página del certificado</label>
+                <select id="campoPagina">
+                    <option value="first">Primera</option>
+                    <option value="last">Última</option>
+                </select>
+            </div>
+            <p class="ayuda-corta">Los valores se guardan en puntos PDF (1 pt = 1/72 de pulgada), igual que hasta ahora, pero ya no hace falta tocar variables de entorno.</p>
+
+            <div class="acciones-editor">
+                <button class="btn btn-primario" id="botonGuardar"><i class="fas fa-check"></i> Guardar posición</button>
+                <button class="btn btn-suave" id="botonRestablecer"><i class="fas fa-rotate-left"></i> Restablecer</button>
+            </div>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const QR_ACTUAL = {
+        x: {{ tenant.qr.x }},
+        y: {{ tenant.qr.y }},
+        size: {{ tenant.qr.size }},
+        page: {{ tenant.qr.page|tojson }},
+    };
+
+    let escala = 1;       // píxeles de lienzo por punto PDF
+    let altoLienzo = 0;
+    let anchoLienzo = 0;
+    let pdfDoc = null;
+    let posicion = { ...QR_ACTUAL };
+
+    const envoltorio = document.getElementById('envoltorio');
+    const lienzo = document.getElementById('lienzo');
+    const cargando = document.getElementById('cargando');
+    const cajaQr = document.getElementById('cajaQr');
+    const asa = document.getElementById('asa');
+    const aviso = document.getElementById('aviso');
+
+    const campoX = document.getElementById('campoX');
+    const campoY = document.getElementById('campoY');
+    const campoSize = document.getElementById('campoSize');
+    const campoPagina = document.getElementById('campoPagina');
+
+    function mostrarError(mensaje) {
+        aviso.textContent = mensaje;
+        aviso.hidden = false;
+    }
+
+    async function renderizarPagina() {
+        const numeroPagina = posicion.page === 'last' ? pdfDoc.numPages : 1;
+        const pagina = await pdfDoc.getPage(numeroPagina);
+
+        const viewportBase = pagina.getViewport({ scale: 1 });
+        const anchoDisponible = Math.min(envoltorio.parentElement.clientWidth - 40, 760);
+        const factor = anchoDisponible / viewportBase.width;
+        const viewport = pagina.getViewport({ scale: factor });
+
+        lienzo.width = viewport.width;
+        lienzo.height = viewport.height;
+        anchoLienzo = viewport.width;
+        altoLienzo = viewport.height;
+        escala = viewport.width / viewportBase.width;
+
+        const contexto = lienzo.getContext('2d');
+        await pagina.render({ canvasContext: contexto, viewport }).promise;
+
+        dibujarCajaQr();
+    }
+
+    function generarImagenQr(tamanoPx) {
+        const contenedor = document.createElement('div');
+        // eslint-disable-next-line no-new
+        new QRCode(contenedor, {
+            text: (({{ tenant.public_url|tojson }} || 'https://ejemplo.com') + '/v/vista-previa'),
+            width: Math.max(64, Math.round(tamanoPx)),
+            height: Math.max(64, Math.round(tamanoPx)),
+            correctLevel: QRCode.CorrectLevel.L,
+        });
+        const canvasQr = contenedor.querySelector('canvas');
+        return canvasQr ? canvasQr.toDataURL('image/png') : '';
+    }
+
+    function dibujarCajaQr() {
+        const tamPx = posicion.size * escala;
+        const leftPx = posicion.x * escala;
+        const topPx = altoLienzo - (posicion.y + posicion.size) * escala;
+
+        cajaQr.style.width = tamPx + 'px';
+        cajaQr.style.height = tamPx + 'px';
+        cajaQr.style.left = leftPx + 'px';
+        cajaQr.style.top = topPx + 'px';
+
+        document.getElementById('imagenQr').src = generarImagenQr(tamPx);
+
+        campoX.value = Math.round(posicion.x);
+        campoY.value = Math.round(posicion.y);
+        campoSize.value = Math.round(posicion.size);
+        campoPagina.value = posicion.page;
+    }
+
+    function limitarPosicion() {
+        posicion.size = Math.min(Math.max(posicion.size, 15), 300);
+        posicion.x = Math.min(Math.max(posicion.x, 0), (anchoLienzo / escala) - posicion.size);
+        posicion.y = Math.min(Math.max(posicion.y, 0), (altoLienzo / escala) - posicion.size);
+    }
+
+    // ----- arrastrar para mover -----
+    let arrastrando = null;
+
+    cajaQr.addEventListener('pointerdown', evento => {
+        if (evento.target === asa) return;
+        arrastrando = { tipo: 'mover', x0: evento.clientX, y0: evento.clientY, posInicial: { ...posicion } };
+        cajaQr.setPointerCapture(evento.pointerId);
+    });
+
+    asa.addEventListener('pointerdown', evento => {
+        evento.stopPropagation();
+        arrastrando = { tipo: 'tamano', x0: evento.clientX, y0: evento.clientY, posInicial: { ...posicion } };
+        asa.setPointerCapture(evento.pointerId);
+    });
+
+    window.addEventListener('pointermove', evento => {
+        if (!arrastrando) return;
+        const dx = (evento.clientX - arrastrando.x0) / escala;
+        const dy = (evento.clientY - arrastrando.y0) / escala;
+
+        if (arrastrando.tipo === 'mover') {
+            posicion.x = arrastrando.posInicial.x + dx;
+            posicion.y = arrastrando.posInicial.y - dy; // el eje Y del PDF va al revés que el de la pantalla
+        } else {
+            posicion.size = arrastrando.posInicial.size + Math.max(dx, dy);
+        }
+        limitarPosicion();
+        dibujarCajaQr();
+    });
+
+    window.addEventListener('pointerup', () => { arrastrando = null; });
+
+    // ----- campos manuales -----
+    function desdeCampos() {
+        posicion.x = parseFloat(campoX.value) || 0;
+        posicion.y = parseFloat(campoY.value) || 0;
+        posicion.size = parseFloat(campoSize.value) || posicion.size;
+        posicion.page = campoPagina.value;
+        limitarPosicion();
+        renderizarPagina();
+    }
+
+    [campoX, campoY, campoSize].forEach(campo => campo.addEventListener('change', desdeCampos));
+    campoPagina.addEventListener('change', desdeCampos);
+
+    document.getElementById('botonRestablecer').addEventListener('click', () => {
+        posicion = { ...QR_ACTUAL };
+        renderizarPagina();
+    });
+
+    document.getElementById('botonGuardar').addEventListener('click', async () => {
+        const boton = document.getElementById('botonGuardar');
+        boton.disabled = true;
+        aviso.hidden = true;
+        try {
+            const respuesta = await fetch('/api/ajustes/qr', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(posicion),
+            });
+            const datos = await respuesta.json();
+            if (!respuesta.ok) throw new Error(datos.error || 'No se pudo guardar la posición');
+            QR_ACTUAL.x = posicion.x; QR_ACTUAL.y = posicion.y; QR_ACTUAL.size = posicion.size; QR_ACTUAL.page = posicion.page;
+            boton.innerHTML = '<i class="fas fa-check"></i> Guardado';
+            setTimeout(() => { boton.innerHTML = '<i class="fas fa-check"></i> Guardar posición'; }, 1800);
+        } catch (error) {
+            mostrarError(error.message);
+        } finally {
+            boton.disabled = false;
+        }
+    });
+
+    (async function iniciar() {
+        try {
+            const tarea = pdfjsLib.getDocument('{{ url_for("web.ajustes_qr_plantilla") }}');
+            pdfDoc = await tarea.promise;
+            cargando.hidden = true;
+            envoltorio.hidden = false;
+            await renderizarPagina();
+        } catch (error) {
+            cargando.innerHTML = 'No se pudo cargar la plantilla del certificado. Revisa que exista static/blank_template.pdf.';
+        }
+    })();
+
+    window.addEventListener('resize', () => { if (pdfDoc) renderizarPagina(); });
+</script>
+{% endblock %}

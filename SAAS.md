@@ -125,41 +125,79 @@ justifique, sin reescribir nada.
 
 ```
 geotop_saas/
-  config.py        Configuración por empresa: bucket, QR, firma, marca, contraseña
+  config.py        Configuración por empresa: bucket, QR, firma, marca, plan.
+                    Aplica los ajustes guardados desde el panel (overrides) y
+                    cachea la lista de usuarios unos segundos (tenant_state).
   storage.py       Bucket S3 compatible: URLs firmadas, listados con caché
   pdf_tools.py     PDF en memoria: QR, combinar, PDF en blanco
-  signing.py       Firma digital PAdES con pyHanko
+  signing.py       Firma digital PAdES con pyHanko, con sello de tiempo (RFC 3161)
   certificates.py  El proceso completo y el registro de cada certificado
-  auth.py          Acceso con contraseña
-  api.py           API JSON del panel
-  web.py           Páginas
-  templates/       Interfaz
+  users.py         Usuarios con nombre (por empresa, y también para el panel de plataforma)
+  activity.py      Registro de actividad (quién subió, quién anuló y cuándo)
+  billing.py       Planes, límites de uso y cobro por Stripe
+  control.py       Registro de empresas dadas de alta desde el panel de plataforma
+  auth.py          Login por usuario, con migración automática desde ADMIN_PASSWORD
+  plataforma.py    Panel de plataforma: alta de empresas nuevas (/plataforma)
+  webhooks.py      Webhook de Stripe
+  api.py           API JSON del panel (certificados, usuarios, QR, facturación)
+  web.py           Páginas (emitir, archivos, usuarios, actividad, ajustes)
+  templates/       Interfaz, incluida templates/plataforma/ para el panel de plataforma
 
 wsgi.py                    Arranque en la VM (systemd + nginx)
-api/index.py               Arranque en Vercel
+api/index.py                Arranque en Vercel
 vercel.json                Configuración de Vercel
 scripts/configurar_cors.py Habilita la subida directa desde el navegador
+scripts/smoke_test.py      Prueba de humo de las rutas principales, sin bucket real
 ```
+
+**Cómo se guardan los datos nuevos, sin base de datos:** cada empresa sigue
+guardando todo en su propio bucket, como los certificados. `_usuarios/index.json`
+(personas con acceso), `_actividad/AAAA-MM.json` (un archivo por mes) y
+`_config/overrides.json` (ajustes guardados desde el panel: posición del QR,
+marca, sello de tiempo) viven junto a `_registro/` en el mismo bucket. Lo único
+que necesita un bucket aparte es el **registro de empresas** del panel de
+plataforma (`CONTROL_BUCKET`), porque antes de dar de alta una empresa todavía
+no existe su propio bucket.
 
 La versión anterior (`app.py`) sigue intacta en la rama `main`, corriendo para
 GEOTOP. Esta rama no la toca.
 
 ---
 
-## 6. Qué falta para vender esto
+## 6. Qué se resolvió de la lista de venta
 
-Por orden de importancia:
+Por orden de importancia (ver commit `saas-multiempresa`):
 
-1. **Usuarios con nombre.** Hoy hay una sola contraseña por empresa. Para vender
-   hace falta saber quién emitió cada certificado.
-2. **Registro de actividad.** Quién subió, quién anuló y cuándo.
-3. **Panel de alta de clientes.** Hoy dar de alta una empresa es crear un despliegue
-   a mano.
-4. **Ajuste visual del QR.** Cada empresa tiene su diseño de certificado; hoy la
-   posición se define con variables. Una pantalla para arrastrarlo sobre una vista
-   previa evita que tengas que hacerlo tú en cada alta.
-5. **Cobro.** Suscripción mensual, con algún control de límites por plan.
-6. **Sello de tiempo** en la firma, para acreditar la fecha además del emisor.
+1. **Usuarios con nombre.** Cada persona entra con su correo (`/usuarios`).
+   Rol `admin` (gestiona usuarios, ajustes y facturación) u `operador` (sube y
+   consulta certificados). Las empresas que ya tenían `ADMIN_PASSWORD` ven, la
+   primera vez, una pantalla para crear su cuenta de administrador usando esa
+   contraseña como llave de una sola vez; desde ahí en adelante se entra con
+   nombre y correo.
+2. **Registro de actividad** (`/actividad`). Queda quién emitió, quién anuló
+   y quién eliminó cada certificado, y quién entró y salió.
+3. **Panel de alta de clientes** (`/plataforma`). Da de alta una empresa nueva
+   desde un formulario (datos, bucket, plan, administrador inicial) sin crear
+   un despliegue a mano. Requiere configurar `CONTROL_BUCKET` y
+   `PLATFORM_ADMIN_PASSWORD` (ver `.env.example`); si no están definidas, el
+   sistema sigue funcionando exactamente igual que antes.
+4. **Ajuste visual del QR** (`/ajustes/qr`, enlazado desde Ajustes). Arrastra
+   el QR sobre una vista previa real del PDF (con pdf.js) y guarda la posición
+   sin tocar variables de entorno ni redeployar.
+5. **Cobro** (`billing.py`). Catálogo de planes con límites de certificados/mes
+   y usuarios, checkout y portal de cliente de Stripe, webhook que actualiza el
+   estado de la suscripción. El plan "manual" (una empresa por variables de
+   entorno) nunca tiene límites; los planes con límite solo aplican a empresas
+   dadas de alta desde el panel de plataforma. Necesita `STRIPE_SECRET_KEY` y
+   los `STRIPE_PRICE_*` de cada plan para activarse; sin eso, el checkout
+   avisa con un error claro en vez de fallar.
+6. **Sello de tiempo.** Ya estaba soportado en `signing.py`; ahora se ve
+   claramente en Ajustes y se puede activar desde el panel de plataforma o con
+   `SIGNING_TIMESTAMP_URL` (por ejemplo, la TSA gratuita de FreeTSA).
+
+Pendiente real antes de vender con cobro activado: dar de alta el producto y
+los precios en el dashboard de Stripe y copiar sus IDs a `STRIPE_PRICE_*`, y
+decidir si el checkout se ofrece en USD o en soles.
 
 ---
 
@@ -171,6 +209,21 @@ cp .env.example .env    # completa las claves del bucket
 python wsgi.py
 ```
 
-Queda en http://localhost:8081. Con `ADMIN_PASSWORD` definido, pide contraseña al
-entrar. La página de verificación (`/v/<código>`) es pública a propósito: cualquiera
-debe poder comprobar un certificado sin tener cuenta.
+Queda en http://localhost:8081. Con `ADMIN_PASSWORD` definido, pide iniciar sesión
+al entrar (la primera vez, para crear el usuario administrador). La página de
+verificación (`/v/<código>`) es pública a propósito: cualquiera debe poder
+comprobar un certificado sin tener cuenta.
+
+Para revisar rápidamente que las rutas principales no se rompieron, sin
+necesitar un bucket real:
+
+```bash
+python scripts/smoke_test.py
+```
+
+Para ver la interfaz con datos de ejemplo (usuarios, certificados) sin bucket real:
+
+```bash
+python scripts/run_dev_preview.py
+# http://127.0.0.1:5055 — demo@empresa.com / demodemo123
+```

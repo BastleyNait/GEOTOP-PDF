@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Panel de plataforma{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primario: #FFD760;
+            --acento: #4A6FA5;
+            --texto: #1a202c;
+            --texto-suave: #718096;
+            --borde: #e2e8f0;
+            --fondo: #f8fafc;
+            --panel: #ffffff;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--fondo); color: var(--texto); min-height: 100vh; }
+        a { text-decoration: none; color: var(--acento); }
+        [hidden] { display: none !important; }
+
+        .cabecera { background: #1a202c; color: #fff; }
+        .cabecera-contenido { max-width: 1200px; margin: 0 auto; padding: 0.9rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .marca { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: #fff; }
+        .marca i { color: var(--primario); }
+        .menu a { color: #cbd5e0; font-weight: 600; font-size: 0.85rem; margin-left: 1.25rem; }
+        .menu a:hover { color: #fff; }
+
+        main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+        .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem 1rem; border: 1px solid transparent; border-radius: 8px; font-size: 0.9rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: filter .15s; }
+        .btn:hover { filter: brightness(0.96); }
+        .btn-primario { background: var(--acento); color: #fff; }
+        .btn-amarillo { background: var(--primario); color: var(--texto); }
+        .btn-suave { background: var(--fondo); color: #2d3748; border-color: var(--borde); }
+        .btn-peligro { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
+
+        .aviso { padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.9rem; margin-bottom: 1rem; border: 1px solid transparent; }
+        .aviso-ok { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
+        .aviso-error { background: #fff5f5; color: #c53030; border-color: #fed7d7; }
+        .aviso-success { background: #f0fff4; color: #22543d; border-color: #c6f6d5; }
+
+        .campo { margin-bottom: 1rem; }
+        .campo label { display: block; margin-bottom: 0.4rem; font-weight: 600; font-size: 0.85rem; color: #2d3748; }
+        .campo input, .campo select { width: 100%; padding: 0.7rem 0.8rem; border: 1px solid var(--borde); border-radius: 8px; font-size: 0.95rem; font-family: inherit; }
+        .campo input:focus, .campo select:focus { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(74,111,165,0.12); }
+        .fila { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .fila .campo { flex: 1; min-width: 220px; }
+
+        {% block estilos %}{% endblock %}
+    </style>
+</head>
+<body>
+    {% if mostrar_menu is not defined or mostrar_menu %}
+    <header class="cabecera">
+        <div class="cabecera-contenido">
+            <a class="marca" href="{{ url_for('plataforma.panel') }}"><i class="fas fa-layer-group"></i> Panel de plataforma</a>
+            <nav class="menu">
+                <a href="{{ url_for('plataforma.panel') }}">Empresas</a>
+                <a href="{{ url_for('plataforma.nueva_empresa') }}">Nueva empresa</a>
+                <a href="{{ url_for('plataforma.logout') }}">Salir</a>
+            </nav>
+        </div>
+    </header>
+    {% endif %}
+
+    <main>
+        {% with mensajes = get_flashed_messages(with_categories=true) %}
+            {% for categoria, mensaje in mensajes %}
+                <div class="aviso aviso-{{ 'ok' if categoria == 'success' else categoria }}">{{ mensaje }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block contenido %}{% endblock %}
+    </main>
+</body>
+</html>

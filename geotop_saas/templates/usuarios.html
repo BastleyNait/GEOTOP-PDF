@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Usuarios - {{ branding.company_name }}{% endblock %}
+
+{% block estilos %}
+        .cabecera-seccion { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem; }
+        .cabecera-seccion h1 { font-size: 1.3rem; }
+        .cabecera-seccion p { color: var(--texto-suave); font-size: 0.85rem; margin-top: 0.2rem; }
+
+        table.usuarios { width: 100%; border-collapse: collapse; }
+        table.usuarios th, table.usuarios td { padding: 0.85rem 1.1rem; text-align: left; font-size: 0.87rem; border-bottom: 1px solid var(--borde); }
+        table.usuarios th { color: var(--texto-suave); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .persona { display: flex; align-items: center; gap: 0.65rem; }
+        .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--fondo); border: 1px solid var(--borde); display: flex; align-items: center; justify-content: center; color: var(--acento); font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+        .correo { font-size: 0.78rem; color: var(--texto-suave); }
+        .etiqueta-rol { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+        .rol-admin { background: #fef3c7; color: #b45309; }
+        .rol-operador { background: #e0f2fe; color: #0369a1; }
+        .etiqueta-estado { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+        .estado-activo { background: #f0fff4; color: #22543d; }
+        .estado-inactivo { background: #fff5f5; color: #c53030; }
+        .acciones-usuario { display: flex; gap: 0.4rem; justify-content: flex-end; flex-wrap: wrap; }
+        .acciones-usuario form { display: inline; }
+        .acciones-usuario select { padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid var(--borde); font-size: 0.78rem; font-family: inherit; }
+        .boton-mini { padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; font-family: inherit; }
+        .boton-mini.peligro { background: #fff5f5; color: #c53030; }
+        .boton-mini.suave { background: var(--fondo); color: #2d3748; }
+
+        .modal { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); }
+        .modal.abierto { display: block; }
+        .modal-caja { background: #fff; margin: 10vh auto; padding: 2rem; border-radius: 12px; width: 420px; max-width: calc(100% - 2rem); }
+        .modal-acciones { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
+{% endblock %}
+
+{% block contenido %}
+    <div class="cabecera-seccion">
+        <div>
+            <h1>Usuarios</h1>
+            <p>Cada persona entra con su propio correo, así se sabe quién emitió o anuló cada certificado.</p>
+        </div>
+        <button class="btn btn-primario" onclick="abrirModal('modalUsuario')"><i class="fas fa-user-plus"></i> Invitar usuario</button>
+    </div>
+
+    <div class="panel">
+        <table class="usuarios">
+            <thead>
+                <tr><th>Persona</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for usuario in usuarios %}
+                    <tr>
+                        <td>
+                            <div class="persona">
+                                <div class="avatar">{{ usuario.name[:1]|upper }}</div>
+                                <div>
+                                    <div>{{ usuario.name }}</div>
+                                    <div class="correo">{{ usuario.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <form method="post" action="{{ url_for('web.usuarios_rol', user_id=usuario.id) }}">
+                                <select name="role" onchange="this.form.submit()" {% if usuario.id == current_user.id %}disabled{% endif %}>
+                                    <option value="admin" {{ 'selected' if usuario.role == 'admin' else '' }}>Administrador</option>
+                                    <option value="operador" {{ 'selected' if usuario.role == 'operador' else '' }}>Operador</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            {% if usuario.active %}
+                                <span class="etiqueta-estado estado-activo">activo</span>
+                            {% else %}
+                                <span class="etiqueta-estado estado-inactivo">inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usuario.last_login_at[:16].replace('T', ' ') if usuario.last_login_at else 'nunca' }}</td>
+                        <td>
+                            <div class="acciones-usuario">
+                                <form method="post" action="{{ url_for('web.usuarios_estado', user_id=usuario.id) }}">
+                                    <input type="hidden" name="active" value="{{ '0' if usuario.active else '1' }}">
+                                    <button type="submit" class="boton-mini {{ 'peligro' if usuario.active else 'suave' }}"
+                                        {% if usuario.id == current_user.id and usuario.active %}disabled title="No puedes desactivar tu propia cuenta"{% endif %}>
+                                        {{ 'Desactivar' if usuario.active else 'Activar' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="modal" id="modalUsuario">
+        <div class="modal-caja">
+            <h3 style="margin-bottom: 1rem;">Invitar usuario</h3>
+            <form method="post" action="{{ url_for('web.usuarios_crear') }}">
+                <div class="campo">
+                    <label for="name">Nombre</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+                <div class="campo">
+                    <label for="email">Correo</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="campo">
+                    <label for="password">Contraseña inicial</label>
+                    <input type="password" id="password" name="password" required minlength="8">
+                </div>
+                <div class="campo">
+                    <label for="role">Rol</label>
+                    <select id="role" name="role">
+                        <option value="operador">Operador (sube y consulta certificados)</option>
+                        <option value="admin">Administrador (además gestiona usuarios y ajustes)</option>
+                    </select>
+                </div>
+                <div class="modal-acciones">
+                    <button type="button" class="btn btn-suave" onclick="cerrarModal('modalUsuario')">Cancelar</button>
+                    <button type="submit" class="btn btn-primario">Crear</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function abrirModal(id) { document.getElementById(id).classList.add('abierto'); }
+    function cerrarModal(id) { document.getElementById(id).classList.remove('abierto'); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach(m => m.classList.remove('abierto')); });
+</script>
+{% endblock %}

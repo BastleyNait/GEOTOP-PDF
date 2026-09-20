@@ -17,3 +17,7 @@ Pillow==11.0.0
 # líneas: la aplicación detecta que no están y sigue funcionando sin firmar.
 pyHanko==0.25.3
 pyhanko-certvalidator==0.26.5
+
+# Cobro por suscripción (opcional). Sin STRIPE_SECRET_KEY configurada, el
+# checkout queda desactivado pero el resto de la aplicación funciona igual.
+stripe==11.1.1

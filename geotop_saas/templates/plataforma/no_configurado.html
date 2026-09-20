@@ -1,0 +1,19 @@
+{% extends "plataforma/base.html" %}
+{% set mostrar_menu = false %}
+{% block title %}Panel de plataforma no configurado{% endblock %}
+{% block contenido %}
+    <div class="panel" style="max-width: 560px; margin: 8vh auto; padding: 2rem;">
+        <h1 style="font-size: 1.15rem; margin-bottom: 0.75rem;"><i class="fas fa-gear"></i> Panel de plataforma no configurado</h1>
+        <p style="color: var(--texto-suave); font-size: 0.9rem; margin-bottom: 1rem;">
+            Para dar de alta empresas desde una pantalla hace falta un bucket de control, separado
+            del bucket de cada empresa, donde se guarda el registro de clientes.
+        </p>
+        <p style="font-size: 0.85rem; margin-bottom: 0.5rem;">Define estas variables de entorno y vuelve a intentarlo:</p>
+        <pre style="background: var(--fondo); padding: 1rem; border-radius: 8px; font-size: 0.8rem; overflow-x: auto;">CONTROL_BUCKET=
+CONTROL_ENDPOINT=
+CONTROL_REGION=
+CONTROL_ACCESS_KEY_ID=
+CONTROL_SECRET_ACCESS_KEY=
+PLATFORM_ADMIN_PASSWORD=</pre>
+    </div>
+{% endblock %}

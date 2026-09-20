@@ -14,6 +14,17 @@
         .etiqueta { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
         .si { background: #f0fff4; color: #22543d; }
         .no { background: #fff5f5; color: #c53030; }
+        .enlace-tarjeta { margin-top: 1rem; display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+        .barra-uso { height: 8px; background: var(--fondo); border-radius: 999px; overflow: hidden; margin: 0.4rem 0 0.9rem; }
+        .barra-uso span { display: block; height: 100%; background: var(--acento); }
+        .uso-texto { font-size: 0.8rem; color: var(--texto-suave); display: flex; justify-content: space-between; }
+        .planes { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 1rem; }
+        .plan-opcion { border: 1px solid var(--borde); border-radius: 10px; padding: 0.9rem; text-align: center; }
+        .plan-opcion.actual { border-color: var(--acento); background: #f7fbff; }
+        .plan-opcion .nombre { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.2rem; }
+        .plan-opcion .precio { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .plan-opcion .precio span { font-size: 0.7rem; font-weight: 400; color: var(--texto-suave); }
 {% endblock %}
 
 {% block contenido %}
@@ -24,9 +35,9 @@
                 <tr><th>Identificador</th><td>{{ tenant.id }}</td></tr>
                 <tr><th>Nombre</th><td>{{ branding.company_name }}</td></tr>
                 <tr><th>Dirección pública</th><td>{{ tenant.public_url or 'no configurada' }}</td></tr>
-                <tr><th>Acceso con contraseña</th>
+                <tr><th>Acceso con usuarios</th>
                     <td>
-                        {% if tenant.auth.enabled %}
+                        {% if tenant.auth.enabled or current_user %}
                             <span class="etiqueta si">activado</span>
                         {% else %}
                             <span class="etiqueta no">sin contraseña</span>
@@ -34,6 +45,10 @@
                     </td>
                 </tr>
             </table>
+            <div class="enlace-tarjeta">
+                <a class="btn btn-suave" href="{{ url_for('web.usuarios_lista') }}"><i class="fas fa-users"></i> Gestionar usuarios</a>
+                <a class="btn btn-suave" href="{{ url_for('web.actividad') }}"><i class="fas fa-clock-rotate-left"></i> Ver actividad</a>
+            </div>
         </section>
 
         <section class="panel tarjeta">
@@ -44,14 +59,13 @@
                 <tr><th>Tamaño</th><td>{{ tenant.qr.size }} pt</td></tr>
                 <tr><th>Página</th><td>{{ 'última' if tenant.qr.page == 'last' else 'primera' }}</td></tr>
             </table>
-            <p style="margin-top: 0.9rem; font-size: 0.8rem; color: var(--texto-suave);">
-                Cada empresa ajusta estos valores según el diseño de su certificado,
-                con las variables QR_X, QR_Y, QR_SIZE y QR_PAGE.
-            </p>
+            <div class="enlace-tarjeta">
+                <a class="btn btn-primario" href="{{ url_for('web.ajustes_qr') }}"><i class="fas fa-arrows-up-down-left-right"></i> Ajustar posición visualmente</a>
+            </div>
         </section>
 
         <section class="panel tarjeta">
-            <h2><i class="fas fa-signature"></i> Firma digital</h2>
+            <h2><i class="fas fa-signature"></i> Firma digital y sello de tiempo</h2>
             <table class="lista">
                 <tr><th>Librerías instaladas</th>
                     <td>
@@ -80,8 +94,14 @@
                         <tr><th>Válido hasta</th><td>{{ firma.certificado.valid_until[:10] }}</td></tr>
                     {% endif %}
                 {% endif %}
-                <tr><th>Sello de tiempo</th>
-                    <td>{{ tenant.signing.timestamp_url or 'no configurado' }}</td>
+                <tr><th>Sello de tiempo (RFC 3161)</th>
+                    <td>
+                        {% if tenant.signing.timestamp_url %}
+                            <span class="etiqueta si">activo</span> <span style="font-size:0.78rem; color: var(--texto-suave);">{{ tenant.signing.timestamp_url }}</span>
+                        {% else %}
+                            <span class="etiqueta no">no configurado</span>
+                        {% endif %}
+                    </td>
                 </tr>
             </table>
             {% if not firma.activada %}
@@ -89,6 +109,17 @@
                     Sin firma digital el sistema funciona igual, pero el certificado no queda
                     protegido contra alteraciones. Para activarla hace falta un certificado
                     digital de empresa (.p12) de una entidad acreditada.
+                </p>
+            {% elif not tenant.signing.timestamp_url %}
+                <p style="margin-top: 0.9rem; font-size: 0.8rem; color: var(--texto-suave);">
+                    Sin sello de tiempo, la firma acredita quién emitió el certificado pero no
+                    la fecha exacta con respaldo de un tercero. Configura SIGNING_TIMESTAMP_URL
+                    (por ejemplo, la TSA gratuita de FreeTSA: http://freetsa.org/tsr) para activarlo.
+                </p>
+            {% else %}
+                <p style="margin-top: 0.9rem; font-size: 0.8rem; color: #22543d;">
+                    Cada certificado queda acreditado con la fecha y hora de una autoridad de
+                    sellado de tiempo externa, además de la identidad de quien firma.
                 </p>
             {% endif %}
         </section>
@@ -101,5 +132,82 @@
                 <tr><th>Carpeta por defecto</th><td>{{ tenant.storage.prefix }}</td></tr>
             </table>
         </section>
+
+        <section class="panel tarjeta">
+            <h2><i class="fas fa-credit-card"></i> Plan y facturación</h2>
+            {% if tenant.plan == 'manual' %}
+                <p style="font-size: 0.85rem; color: var(--texto-suave);">
+                    Este es un despliegue propio (variables de entorno), sin límites ni cobro por Stripe.
+                </p>
+            {% else %}
+                <table class="lista">
+                    <tr><th>Plan actual</th><td>{{ uso.plan.name }} — ${{ uso.plan.price_monthly }}/mes</td></tr>
+                    <tr><th>Estado</th><td>{{ uso.estado.status if uso.estado else 'activo' }}</td></tr>
+                </table>
+
+                <div class="uso-texto">
+                    <span>Certificados este mes</span>
+                    <span>{{ uso.certificados_usados }}{% if uso.plan.max_certificados_mes %} / {{ uso.plan.max_certificados_mes }}{% else %} (sin límite){% endif %}</span>
+                </div>
+                {% if uso.plan.max_certificados_mes %}
+                <div class="barra-uso"><span style="width: {{ [(uso.certificados_usados / uso.plan.max_certificados_mes * 100)|round, 100]|min }}%;"></span></div>
+                {% endif %}
+
+                <div class="uso-texto">
+                    <span>Usuarios activos</span>
+                    <span>{{ uso.usuarios_activos }}{% if uso.plan.max_usuarios %} / {{ uso.plan.max_usuarios }}{% else %} (sin límite){% endif %}</span>
+                </div>
+                {% if uso.plan.max_usuarios %}
+                <div class="barra-uso"><span style="width: {{ [(uso.usuarios_activos / uso.plan.max_usuarios * 100)|round, 100]|min }}%;"></span></div>
+                {% endif %}
+
+                {% if stripe_activo %}
+                    <div class="planes">
+                        {% for id, plan in planes.items() %}
+                            <div class="plan-opcion {{ 'actual' if id == tenant.plan else '' }}">
+                                <div class="nombre">{{ plan.name }}</div>
+                                <div class="precio">${{ plan.price_monthly }}<span>/mes</span></div>
+                                {% if id == tenant.plan %}
+                                    <span class="etiqueta si">plan actual</span>
+                                {% else %}
+                                    <button class="btn btn-suave" style="width:100%; padding:0.4rem;" onclick="cambiarPlan('{{ id }}')">Cambiar</button>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="enlace-tarjeta">
+                        <button class="btn btn-suave" onclick="abrirPortal()"><i class="fas fa-gear"></i> Gestionar suscripción</button>
+                    </div>
+                {% else %}
+                    <p style="margin-top: 0.9rem; font-size: 0.78rem; color: var(--texto-suave);">
+                        El cobro por Stripe todavía no está activado en este despliegue (falta STRIPE_SECRET_KEY).
+                    </p>
+                {% endif %}
+            {% endif %}
+        </section>
     </div>
+{% endblock %}
+
+{% block scripts %}
+{% if tenant.plan != 'manual' and stripe_activo %}
+<script>
+    async function cambiarPlan(plan) {
+        const respuesta = await fetch('/api/facturacion/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan }),
+        });
+        const datos = await respuesta.json();
+        if (respuesta.ok) window.location.href = datos.url;
+        else alert(datos.error || 'No se pudo iniciar el pago');
+    }
+
+    async function abrirPortal() {
+        const respuesta = await fetch('/api/facturacion/portal', { method: 'POST' });
+        const datos = await respuesta.json();
+        if (respuesta.ok) window.location.href = datos.url;
+        else alert(datos.error || 'No se pudo abrir el portal de facturación');
+    }
+</script>
+{% endif %}
 {% endblock %}

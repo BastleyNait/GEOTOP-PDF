@@ -18,8 +18,8 @@ import uuid
 
 from flask import Blueprint, g, jsonify, request
 
-from . import certificates
-from .auth import login_required
+from . import activity, billing, certificates
+from .auth import admin_required, login_required
 from .storage import safe_key
 
 logger = logging.getLogger(__name__)
@@ -121,6 +121,11 @@ def procesar():
         return jsonify({"error": "Clave de archivo no válida"}), 400
 
     try:
+        billing.check_certificate_limit(g.tenant, g.storage)
+    except billing.LimiteAlcanzado as error:
+        return jsonify({"error": str(error)}), 402
+
+    try:
         partes = [g.storage.get_bytes(key) for key in keys]
     except Exception as error:
         logger.exception("No se pudo leer el archivo subido")
@@ -144,6 +149,10 @@ def procesar():
         except Exception:
             logger.warning("No se pudieron borrar los archivos temporales")
 
+    activity.log(
+        g.storage, "certificado.emitido", actor=g.user,
+        target=registro["key"], certificate_id=registro["id"], filename=nombre,
+    )
     return jsonify({"certificate": registro})
 
 
@@ -283,22 +292,107 @@ def eliminar_archivo():
         return jsonify({"error": "Archivo no válido"}), 400
 
     g.storage.delete(key)
+    activity.log(g.storage, "certificado.eliminado", actor=g.user, target=key)
     return jsonify({"deleted": key})
 
 
 @bp.post("/certificados/<certificate_id>/anular")
-@login_required
+@admin_required
 def anular(certificate_id):
     """
     Anula un certificado. El papel ya impreso sigue teniendo su QR, pero al
     escanearlo la página de verificación avisará que fue anulado.
     """
     datos = request.get_json(silent=True) or {}
+    anulado = bool(datos.get("revoked", True))
     registro = certificates.set_revoked(
         g.storage, certificate_id,
-        revoked=bool(datos.get("revoked", True)),
+        revoked=anulado,
         reason=datos.get("reason", ""),
     )
     if not registro:
         return jsonify({"error": "Certificado no encontrado"}), 404
+    activity.log(
+        g.storage, "certificado.anulado" if anulado else "certificado.reactivado",
+        actor=g.user, target=registro["key"], certificate_id=certificate_id,
+        reason=datos.get("reason", ""),
+    )
     return jsonify({"certificate": registro})
+
+
+# ----- ajuste visual del QR -----
+
+
+def _guarda_overrides(cambios):
+    """Combina 'cambios' con los overrides ya guardados y los persiste."""
+    from .config import invalidate_tenant_state
+
+    clave = "_config/overrides.json"
+    actuales = g.storage.get_json(clave) or {}
+    for seccion, valores in cambios.items():
+        actuales.setdefault(seccion, {}).update(valores)
+    g.storage.put_json(clave, actuales)
+    invalidate_tenant_state(g.tenant.id)
+    return actuales
+
+
+@bp.post("/ajustes/qr")
+@admin_required
+def guardar_qr():
+    """
+    Guarda la posición y el tamaño del QR ajustados desde el editor visual.
+    Coordenadas en puntos PDF (origen abajo a la izquierda), calculadas por
+    el navegador a partir de dónde se soltó el QR sobre la vista previa.
+    """
+    datos = request.get_json(silent=True) or {}
+    try:
+        x = float(datos.get("x"))
+        y = float(datos.get("y"))
+        size = float(datos.get("size"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Posición no válida"}), 400
+
+    pagina = datos.get("page") if datos.get("page") in ("first", "last") else "first"
+    if size <= 0 or size > 400:
+        return jsonify({"error": "El tamaño del QR no es válido"}), 400
+
+    overrides = _guarda_overrides({"qr": {"x": round(x, 1), "y": round(y, 1), "size": round(size, 1), "page": pagina}})
+    activity.log(g.storage, "ajustes.qr_actualizado", actor=g.user, qr=overrides["qr"])
+    return jsonify({"qr": overrides["qr"]})
+
+
+# ----- facturación -----
+
+
+@bp.post("/facturacion/checkout")
+@admin_required
+def facturacion_checkout():
+    if g.tenant.plan == "manual":
+        return jsonify({"error": "Este despliegue no usa planes de suscripción"}), 400
+
+    datos = request.get_json(silent=True) or {}
+    plan_id = datos.get("plan")
+    base = g.tenant.public_url.rstrip("/") if g.tenant.public_url else request.url_root.rstrip("/")
+
+    try:
+        sesion = billing.create_checkout_session(
+            g.tenant, plan_id,
+            success_url=f"{base}/ajustes?facturacion=ok",
+            cancel_url=f"{base}/ajustes?facturacion=cancelado",
+            customer_email=g.user.get("email") if g.user else None,
+        )
+    except (billing.LimiteAlcanzado, RuntimeError, ValueError) as error:
+        return jsonify({"error": str(error)}), 400
+
+    return jsonify({"url": sesion.url})
+
+
+@bp.post("/facturacion/portal")
+@admin_required
+def facturacion_portal():
+    base = g.tenant.public_url.rstrip("/") if g.tenant.public_url else request.url_root.rstrip("/")
+    try:
+        sesion = billing.create_billing_portal_session(g.tenant, g.storage, return_url=f"{base}/ajustes")
+    except RuntimeError as error:
+        return jsonify({"error": str(error)}), 400
+    return jsonify({"url": sesion.url})
