@@ -1,11 +1,12 @@
 from math import fabs
-from flask import Flask, render_template, request, redirect, url_for, flash, send_file
+from flask import Flask, render_template, request, redirect, url_for, flash, send_file, Response, jsonify
 import os
 import uuid
 import logging
 import re
 import boto3
 from botocore.client import Config
+from botocore.exceptions import ClientError
 from datetime import datetime
 import qrcode
 from PyPDF2 import PdfReader, PdfWriter
@@ -15,6 +16,7 @@ from reportlab.lib.pagesizes import letter, A4
 from io import BytesIO
 import time
 import threading
+import hmac
 from dotenv import load_dotenv
 
 # Cargar variables de entorno desde .env
@@ -67,6 +69,51 @@ _files_cache_lock = threading.Lock()
 def invalidate_files_cache():
     with _files_cache_lock:
         _files_cache['files'] = None
+
+# ---------------------------------------------------------------------------
+# Protecciones contra borrados accidentales o automáticos
+# ---------------------------------------------------------------------------
+
+def is_internal_key(key):
+    """
+    Lo que empieza con guion bajo (_registro, _usuarios, _actividad, _config...)
+    lo guarda el sistema para sí mismo. No son carpetas ni certificados del
+    cliente: no se muestran en el explorador ni se pueden mover o eliminar.
+    """
+    return (key or '').lstrip('/').split('/', 1)[0].startswith('_')
+
+
+def clean_path(path):
+    """Normaliza una ruta recibida del navegador. Devuelve '' si no se puede usar."""
+    path = (path or '').strip().strip('/')
+    if not path or '\\' in path or any(part in ('', '.', '..') for part in path.split('/')):
+        return ''
+    return path
+
+
+def request_origin():
+    """Quién hizo el pedido: queda en el log junto a cada eliminación."""
+    ip = request.headers.get('X-Real-IP') or request.headers.get('X-Forwarded-For') or request.remote_addr
+    return f"ip={ip} agente={request.headers.get('User-Agent', '-')[:120]}"
+
+
+@app.before_request
+def require_login():
+    """
+    Acceso opcional con usuario y contraseña (HTTP Basic). Si APP_PASSWORD no
+    está definida todo funciona como antes; al definirla, nadie puede ver ni
+    tocar nada sin las credenciales (tampoco robots ni escáneres).
+    """
+    password = os.getenv('APP_PASSWORD', '')
+    if not password:
+        return None
+    user = os.getenv('APP_USER', 'geotop')
+    auth = request.authorization
+    if (auth
+            and hmac.compare_digest((auth.username or '').encode('utf-8'), user.encode('utf-8'))
+            and hmac.compare_digest((auth.password or '').encode('utf-8'), password.encode('utf-8'))):
+        return None
+    return Response('Acceso restringido', 401, {'WWW-Authenticate': 'Basic realm="GEOTOP"'})
 
 # Manejador de error para archivos demasiado grandes
 @app.errorhandler(413)
@@ -512,6 +559,8 @@ def list_files_in_bucket(prefix=None):
             for obj in response.get('Contents', []):
                 # Usar solo la información básica de list_objects_v2 sin head_object
                 file_key = obj['Key']
+                if is_internal_key(file_key):
+                    continue  # archivos del propio sistema: no son del cliente
 
                 files.append({
                     'name': file_key,
@@ -629,6 +678,9 @@ def create_folder(folder_path):
         
         # Asegurar que no termine con /
         folder_path = folder_path.rstrip('/')
+
+        if is_internal_key(folder_path):
+            return False, "Los nombres que empiezan con guion bajo están reservados para el sistema"
         
         # Obtener cliente S3
         s3_client = get_s3_client()
@@ -665,34 +717,46 @@ def create_folder(folder_path):
 def delete_folder(folder_path):
     """
     Elimina una carpeta y todos sus archivos de Backblaze B2.
+    Devuelve (True, cantidad_eliminada) o (False, mensaje_de_error).
     """
+    folder_path = clean_path(folder_path)
+    if not folder_path or folder_path == 'root':
+        return False, "Ruta de carpeta no válida"
+    if is_internal_key(folder_path):
+        return False, "Esa carpeta es del sistema y no se puede eliminar desde aquí"
+
     try:
         # Obtener cliente S3
         s3_client = get_s3_client()
         if not s3_client:
             return False, "Error al conectar con Backblaze B2"
-        
-        # Listar y eliminar todos los objetos de la carpeta, página por página
-        # (S3 lista y elimina como máximo 1000 objetos por llamada)
+
+        # Listar y eliminar por páginas (S3 lista y elimina como máximo 1000 por llamada)
         paginator = s3_client.get_paginator('list_objects_v2')
-        deleted_any = False
+        deleted = 0
 
         for response in paginator.paginate(Bucket=B2_BUCKET_NAME, Prefix=f"{folder_path}/"):
             objects_to_delete = [{'Key': obj['Key']} for obj in response.get('Contents', [])]
-            if objects_to_delete:
-                s3_client.delete_objects(
-                    Bucket=B2_BUCKET_NAME,
-                    Delete={'Objects': objects_to_delete}
-                )
-                deleted_any = True
+            if not objects_to_delete:
+                continue
+            result = s3_client.delete_objects(
+                Bucket=B2_BUCKET_NAME,
+                Delete={'Objects': objects_to_delete, 'Quiet': False}
+            )
+            errors = result.get('Errors') or []
+            if errors:
+                # La API puede responder 200 y aun así fallar por archivo: no darlo por bueno
+                logger.error(f"Errores al eliminar en {folder_path}: {errors[:3]}")
+                return False, f"No se pudieron eliminar {len(errors)} archivo(s): {errors[0].get('Message', 'error desconocido')}"
+            deleted += len(result.get('Deleted') or objects_to_delete)
 
-        if not deleted_any:
+        if not deleted:
             return False, "La carpeta no existe o está vacía"
 
         invalidate_files_cache()
-        logger.info(f"Carpeta eliminada: {folder_path}")
-        return True, None
-        
+        logger.warning(f"Carpeta eliminada: {folder_path} ({deleted} archivos)")
+        return True, deleted
+
     except Exception as e:
         error_msg = f"Error al eliminar carpeta: {str(e)}"
         logger.exception(error_msg)
@@ -702,12 +766,31 @@ def move_file(old_path, new_path):
     """
     Mueve un archivo de una ubicación a otra en Backblaze B2.
     """
+    old_path = clean_path(old_path)
+    new_path = clean_path(new_path)
+    if not old_path or not new_path:
+        return False, "Ruta no válida"
+    if is_internal_key(old_path) or is_internal_key(new_path):
+        return False, "Los archivos del sistema no se pueden mover desde aquí"
+    if old_path == new_path:
+        # Backblaze acepta copiar un archivo sobre sí mismo y el borrado del
+        # original que sigue lo ocultaba: el archivo desaparecía sin ningún error.
+        return False, "El archivo ya está en esa carpeta"
+
     try:
         # Obtener cliente S3
         s3_client = get_s3_client()
         if not s3_client:
             return False, "Error al conectar con Backblaze B2"
-        
+
+        # No pisar en silencio un archivo que ya existe con ese nombre en el destino
+        try:
+            s3_client.head_object(Bucket=B2_BUCKET_NAME, Key=new_path)
+            return False, "Ya existe un archivo con ese nombre en la carpeta de destino"
+        except ClientError as error:
+            if error.response.get('Error', {}).get('Code') not in ('404', 'NoSuchKey', 'NotFound'):
+                raise
+
         # Copiar el archivo a la nueva ubicación
         copy_source = {'Bucket': B2_BUCKET_NAME, 'Key': old_path}
         s3_client.copy_object(
@@ -715,7 +798,10 @@ def move_file(old_path, new_path):
             Bucket=B2_BUCKET_NAME,
             Key=new_path
         )
-        
+
+        # Solo se elimina el original si la copia realmente quedó en su lugar
+        s3_client.head_object(Bucket=B2_BUCKET_NAME, Key=new_path)
+
         # Eliminar el archivo original
         s3_client.delete_object(
             Bucket=B2_BUCKET_NAME,
@@ -725,7 +811,7 @@ def move_file(old_path, new_path):
         invalidate_files_cache()
         logger.info(f"Archivo movido de {old_path} a {new_path}")
         return True, None
-        
+
     except Exception as e:
         error_msg = f"Error al mover archivo: {str(e)}"
         logger.exception(error_msg)
@@ -735,12 +821,18 @@ def delete_file(file_name):
     """
     Elimina un archivo del bucket de Backblaze B2.
     """
+    file_name = clean_path(file_name)
+    if not file_name or file_name.endswith('/'):
+        return False, "Ruta de archivo no válida"
+    if is_internal_key(file_name):
+        return False, "Los archivos del sistema no se pueden eliminar desde aquí"
+
     try:
         # Obtener cliente S3
         s3_client = get_s3_client()
         if not s3_client:
             return False, "Error al conectar con Backblaze B2"
-        
+
         # Eliminar el objeto
         s3_client.delete_object(
             Bucket=B2_BUCKET_NAME,
@@ -748,9 +840,9 @@ def delete_file(file_name):
         )
 
         invalidate_files_cache()
-        logger.info(f"Archivo {file_name} eliminado exitosamente")
+        logger.warning(f"Archivo {file_name} eliminado exitosamente")
         return True, None
-    
+
     except Exception as e:
         error_msg = f"Error al eliminar archivo: {str(e)}"
         logger.exception(error_msg)
@@ -832,9 +924,12 @@ def upload_file():
         return redirect(url_for('index'))
     
     # Obtener la carpeta de destino del formulario
-    target_folder = request.form.get('target_folder', 'certificados').strip()
-    if target_folder == 'root':
-        target_folder = 'certificados'  # Usar certificados como carpeta por defecto
+    # La carpeta se elige siempre a propósito. Antes, si no se elegía, el archivo
+    # caía en una carpeta 'certificados' en minúsculas creada por defecto.
+    target_folder = clean_path(request.form.get('target_folder', ''))
+    if not target_folder or target_folder == 'root' or is_internal_key(target_folder):
+        flash('Elige la carpeta de destino antes de subir el archivo', 'error')
+        return redirect(url_for('index'))
     
     # Obtener el índice del archivo que debe tener el QR
     qr_file_index = int(request.form.get('qr_file_index', 0))
@@ -982,21 +1077,18 @@ def list_files(folder_path=None):
                          current_folder=current_folder,
                          current_path=folder_path)
 
-@app.route('/delete/<path:file_name>')
+@app.route('/delete/<path:file_name>', methods=['POST'])
 def delete_file_route(file_name):
     """
-    Elimina un archivo del bucket.
+    Elimina un archivo del bucket. Solo por POST: una dirección que borra al
+    visitarla la puede activar cualquier robot, escáner o precarga del navegador.
     """
-    logger.info(f"Solicitud para eliminar archivo: {file_name}")
-    
+    logger.warning(f"Solicitud para eliminar archivo: {file_name} | {request_origin()}")
+
     success, error = delete_file(file_name)
-    
     if success:
-        flash('Archivo eliminado con éxito', 'success')
-    else:
-        flash(f'Error al eliminar el archivo: {error}', 'error')
-    
-    return redirect(url_for('list_files'))
+        return jsonify({'success': True, 'message': 'Archivo eliminado con éxito'})
+    return jsonify({'success': False, 'error': error}), 400
 
 @app.route('/download_blank/<filename>')
 def download_blank_pdf(filename):
@@ -1177,24 +1269,22 @@ def create_folder_route():
     else:
         return redirect(url_for('list_files'))
 
-@app.route('/delete_folder/<path:folder_path>')
+@app.route('/delete_folder/<path:folder_path>', methods=['POST'])
 def delete_folder_route(folder_path):
     """
-    Elimina una carpeta y todos sus archivos.
+    Elimina una carpeta y todos sus archivos. Solo por POST y, además, hay que
+    escribir el nombre exacto de la carpeta: un clic (o un pedido suelto) no basta.
     """
-    success, error = delete_folder(folder_path)
-    
+    logger.warning(f"Solicitud para eliminar carpeta: {folder_path} | {request_origin()}")
+
+    if (request.form.get('confirm_name') or '').strip() != clean_path(folder_path):
+        return jsonify({'success': False, 'error': 'Hay que escribir el nombre exacto de la carpeta para confirmar'}), 400
+
+    success, result = delete_folder(folder_path)
     if success:
-        flash('Carpeta eliminada exitosamente', 'success')
-    else:
-        flash(f'Error al eliminar carpeta: {error}', 'error')
-    
-    # Redirigir a la carpeta padre
-    parent_path = '/'.join(folder_path.split('/')[:-1])
-    if parent_path:
-        return redirect(url_for('list_files', folder_path=parent_path))
-    else:
-        return redirect(url_for('list_files'))
+        flash(f'Carpeta eliminada exitosamente ({result} archivos)', 'success')
+        return jsonify({'success': True, 'deleted': result})
+    return jsonify({'success': False, 'error': result}), 400
 
 @app.route('/move_file', methods=['POST'])
 def move_file_route():
@@ -1252,7 +1342,7 @@ def format_file_size(size):
 def api_list_files():
     """
     API endpoint paginado para el explorador de archivos (carga por demanda).
-    Parámetros: folder, q (búsqueda), sort (date|name), dir (asc|desc), page.
+    Parámetros: folder, q (búsqueda), sort (date|name), dir (asc|desc), page u offset.
     """
     from flask import jsonify
 
@@ -1264,6 +1354,12 @@ def api_list_files():
         page = max(int(request.args.get('page', 1)), 1)
     except ValueError:
         page = 1
+    # offset (cuántas filas ya tiene el navegador) manda sobre page: así, si se
+    # eliminó una fila, la siguiente carga no salta ningún archivo.
+    try:
+        offset = max(int(request.args['offset']), 0) if 'offset' in request.args else None
+    except ValueError:
+        offset = None
 
     folders, error = get_folders_structure()
     if error:
@@ -1287,7 +1383,7 @@ def api_list_files():
         files.sort(key=lambda file: file['upload_timestamp'], reverse=reverse)
 
     total = len(files)
-    start = (page - 1) * FILES_PER_PAGE
+    start = offset if offset is not None else (page - 1) * FILES_PER_PAGE
     page_files = files[start:start + FILES_PER_PAGE]
 
     return jsonify({

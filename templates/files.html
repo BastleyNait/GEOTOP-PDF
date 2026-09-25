@@ -628,6 +628,56 @@
             cursor: pointer;
         }
 
+        .btn-danger {
+            background: #c53030;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-danger:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .delete-target {
+            display: block;
+            margin: 0.4rem 0 1rem;
+            padding: 0.6rem 0.75rem;
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-size: 0.85rem;
+            word-break: break-all;
+            color: #1a202c;
+        }
+
+        .delete-error {
+            color: #c53030;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .notice {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1100;
+            padding: 0.8rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            max-width: min(360px, calc(100vw - 2rem));
+        }
+
+        .notice-ok { background: #f0fff4; color: #22543d; border: 1px solid #c6f6d5; }
+        .notice-error { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
+
         /* ===== Responsive ===== */
         @media (max-width: 1440px) {
             .act .act-label { display: none; }
@@ -765,8 +815,8 @@
                             Subir archivo
                         </a>
                         {% if current_path and current_path != 'certificados' %}
-                            <button class="btn btn-danger-outline"
-                                    onclick="if(confirm('¿Estás seguro de eliminar esta carpeta y todos sus archivos?')) window.location.href='{{ url_for('delete_folder_route', folder_path=current_path) }}'">
+                            <button type="button" class="btn btn-danger-outline" id="deleteFolderBtn"
+                                    data-delete-url="{{ url_for('delete_folder_route', folder_path=current_path) }}">
                                 <i class="fas fa-trash"></i>
                                 Eliminar carpeta
                             </button>
@@ -859,6 +909,24 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal para confirmar una eliminación -->
+    <div id="deleteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+        <div class="modal-content">
+            <h3 id="deleteTitle">Eliminar</h3>
+            <p id="deleteMessage" style="color: #4a5568; font-size: 0.95rem;"></p>
+            <code class="delete-target" id="deleteTarget"></code>
+            <div class="form-group" id="deleteConfirmGroup" hidden>
+                <label for="deleteConfirmInput">Para confirmar, escribe el nombre exacto de la carpeta:</label>
+                <input type="text" id="deleteConfirmInput" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="delete-error" id="deleteError" hidden></div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="deleteCancel">Cancelar</button>
+                <button type="button" class="btn-danger" id="deleteConfirm">Eliminar</button>
+            </div>
+        </div>
+    </div>
 {% endblock %}
 
 {% block scripts %}
@@ -886,6 +954,96 @@
             document.getElementById('new_folder').selectedIndex = 0;
         }
 
+        // ===== Eliminar (archivo o carpeta) =====
+        // Las eliminaciones van por POST y con confirmación explícita. Para una
+        // carpeta hay que escribir su nombre exacto: un clic suelto nunca borra
+        // decenas de archivos.
+        let pendingDelete = null;
+
+        function openDeleteModal(target) {
+            pendingDelete = target;
+            const isFolder = target.type === 'folder';
+            document.getElementById('deleteTitle').textContent = isFolder ? 'Eliminar carpeta' : 'Eliminar archivo';
+            document.getElementById('deleteMessage').textContent = isFolder
+                ? `Se eliminará la carpeta y sus ${knownTotal} archivo(s). Los códigos QR impresos de esos certificados dejarán de funcionar.`
+                : 'Se eliminará este archivo. Su código QR impreso dejará de funcionar.';
+            document.getElementById('deleteTarget').textContent = isFolder ? target.name : target.label;
+            const input = document.getElementById('deleteConfirmInput');
+            input.value = '';
+            document.getElementById('deleteConfirmGroup').hidden = !isFolder;
+            document.getElementById('deleteError').hidden = true;
+            document.getElementById('deleteConfirm').disabled = isFolder;
+            document.getElementById('deleteModal').style.display = 'block';
+            (isFolder ? input : document.getElementById('deleteCancel')).focus();
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('deleteModal');
+            if (modal) modal.style.display = 'none';
+            pendingDelete = null;
+        }
+
+        function showNotice(message, kind) {
+            const notice = document.createElement('div');
+            notice.className = `notice notice-${kind}`;
+            notice.setAttribute('role', 'status');
+            notice.textContent = message;
+            document.body.appendChild(notice);
+            setTimeout(() => notice.remove(), 4000);
+        }
+
+        async function submitDelete() {
+            if (!pendingDelete) return;
+            const target = pendingDelete;
+            const button = document.getElementById('deleteConfirm');
+            const errorBox = document.getElementById('deleteError');
+            button.disabled = true;
+            errorBox.hidden = true;
+            try {
+                const body = new FormData();
+                if (target.type === 'folder') {
+                    body.append('confirm_name', document.getElementById('deleteConfirmInput').value.trim());
+                }
+                const response = await fetch(target.url, { method: 'POST', body });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) throw new Error(data.error || 'No se pudo eliminar');
+
+                closeDeleteModal();
+                if (target.type === 'folder') {
+                    window.location.href = '{{ url_for('list_files') }}';
+                    return;
+                }
+                target.row.remove();
+                loadedCount = Math.max(0, loadedCount - 1);
+                knownTotal = Math.max(0, knownTotal - 1);
+                updateFilesStatus(knownTotal);
+                showNotice('Archivo eliminado', 'ok');
+                maybeLoadMore();
+            } catch (error) {
+                errorBox.textContent = error.message;
+                errorBox.hidden = false;
+                button.disabled = target.type === 'folder'
+                    && document.getElementById('deleteConfirmInput').value.trim() !== target.name;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('deleteCancel').addEventListener('click', closeDeleteModal);
+            document.getElementById('deleteConfirm').addEventListener('click', submitDelete);
+            document.getElementById('deleteConfirmInput').addEventListener('input', function() {
+                // El botón solo se habilita cuando el nombre escrito coincide exactamente
+                if (pendingDelete && pendingDelete.type === 'folder') {
+                    document.getElementById('deleteConfirm').disabled = this.value.trim() !== pendingDelete.name;
+                }
+            });
+            const deleteFolderBtn = document.getElementById('deleteFolderBtn');
+            if (deleteFolderBtn) {
+                deleteFolderBtn.addEventListener('click', () => openDeleteModal({
+                    type: 'folder', name: CURRENT_FOLDER, url: deleteFolderBtn.dataset.deleteUrl
+                }));
+            }
+        });
+
         // Cerrar modales al hacer clic fuera
         window.addEventListener('click', function(event) {
             if (event.target === document.getElementById('createFolderModal')) {
@@ -894,6 +1052,9 @@
             if (event.target === document.getElementById('moveFileModal')) {
                 closeMoveFileModal();
             }
+            if (event.target === document.getElementById('deleteModal')) {
+                closeDeleteModal();
+            }
         });
 
         // Cerrar modales con Escape
@@ -901,6 +1062,7 @@
             if (event.key === 'Escape') {
                 closeCreateFolderModal();
                 closeMoveFileModal();
+                closeDeleteModal();
             }
         });
 
@@ -961,12 +1123,28 @@
                             // Limpiar opciones existentes
                             select.innerHTML = '';
 
+                            // Sin carpeta preseleccionada: hay que elegir el destino a propósito
+                            const placeholder = document.createElement('option');
+                            placeholder.value = '';
+                            placeholder.disabled = true;
+                            placeholder.selected = true;
+                            placeholder.textContent = 'Elige la carpeta de destino…';
+                            select.appendChild(placeholder);
+
+                            // La carpeta donde ya está el archivo no es un destino válido
+                            const oldPath = document.getElementById('old_path').value;
+                            const currentFolder = oldPath.split('/').slice(0, -1).join('/');
+
                             // Agregar solo las carpetas que realmente existen
                             Object.keys(data.folders).sort().forEach(folderPath => {
                                 if (folderPath && folderPath !== 'root') {
                                     const option = document.createElement('option');
                                     option.value = folderPath;
                                     option.textContent = `📁 ${folderPath}`;
+                                    if (folderPath === currentFolder) {
+                                        option.disabled = true;
+                                        option.textContent += ' (carpeta actual)';
+                                    }
                                     select.appendChild(option);
                                 }
                             });
@@ -992,6 +1170,7 @@
         let hasMore = true;
         let isLoading = false;
         let loadedCount = 0;
+        let knownTotal = 0;
         let requestId = 0;
         let searchTimer = null;
 
@@ -1022,9 +1201,9 @@
                     <button type="button" class="act act-move" title="Mover a otra carpeta">
                         <i class="fas fa-arrows-alt"></i><span class="act-label">Mover</span>
                     </button>
-                    <a class="act act-delete" title="Eliminar archivo">
+                    <button type="button" class="act act-delete" title="Eliminar archivo">
                         <i class="fas fa-trash"></i>
-                    </a>
+                    </button>
                 </div>`;
 
             // Los datos se asignan con textContent/atributos para no inyectar HTML
@@ -1055,11 +1234,9 @@
 
             row.querySelector('.act-move').addEventListener('click', () => openMoveFileModal(file.name));
 
-            const deleteLink = row.querySelector('.act-delete');
-            deleteLink.href = file.delete_url;
-            deleteLink.addEventListener('click', event => {
-                if (!confirm('¿Estás seguro de eliminar este archivo?')) event.preventDefault();
-            });
+            row.querySelector('.act-delete').addEventListener('click', () => openDeleteModal({
+                type: 'file', name: file.name, label: file.filename, url: file.delete_url, row: row
+            }));
 
             return row;
         }
@@ -1069,8 +1246,10 @@
             isLoading = true;
 
             const thisRequest = requestId;
+            // Se pide por posición (cuántas filas hay ya en pantalla) y no por número de
+            // página: así, tras eliminar una fila, la siguiente carga no salta ningún archivo.
             const params = new URLSearchParams({
-                page: currentPage + 1,
+                offset: loadedCount,
                 sort: currentSortType,
                 dir: currentSortDirection
             });
@@ -1092,6 +1271,7 @@
                     currentPage = data.page;
                     hasMore = data.has_more;
                     loadedCount += data.files.length;
+                    knownTotal = data.total;
 
                     updateFilesStatus(data.total);
                     isLoading = false;

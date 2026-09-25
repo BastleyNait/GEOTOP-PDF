@@ -458,14 +458,8 @@
                                 Nueva Carpeta
                             </button>
                         </div>
-                        <select name="target_folder" id="target_folder" style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 8px; background: white; font-size: 1rem;">
-                            <option value="certificados">📁 Certificados (por defecto)</option>
-                            <option value="academicos">🎓 Certificados Académicos</option>
-                            <option value="laborales">💼 Certificados Laborales</option>
-                            <option value="tecnicos">🔧 Certificados Técnicos</option>
-                            <option value="medicos">🏥 Certificados Médicos</option>
-                            <option value="legales">📄 Documentos Legales</option>
-                            <option value="otros">📂 Otros</option>
+                        <select name="target_folder" id="target_folder" required style="width: 100%; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 8px; background: white; font-size: 1rem;">
+                            <option value="" disabled selected>Selecciona la carpeta…</option>
                         </select>
                         <p style="font-size: 0.875rem; color: #718096; margin-top: 0.5rem; margin-bottom: 0;">
                             Selecciona la carpeta donde quieres guardar tu archivo
@@ -830,6 +824,13 @@
                 alert('Por favor selecciona al menos un archivo');
                 return;
             }
+
+            // uploadForm.submit() no ejecuta la validación del navegador, así que se revisa aquí
+            if (!document.getElementById('target_folder').value) {
+                alert('Elige la carpeta de destino antes de subir el archivo');
+                document.getElementById('target_folder').focus();
+                return;
+            }
             
             const files = fileInput.files;
             const maxSize = 16 * 1024 * 1024; // 16MB por archivo
@@ -921,13 +922,16 @@
                          // Agregar solo las carpetas que realmente existen
                          const folderKeys = Object.keys(data.folders).filter(key => key !== 'root');
                          
-                         // Si no hay carpetas, crear una opción por defecto
-                         if (folderKeys.length === 0) {
-                             const option = document.createElement('option');
-                             option.value = 'certificados';
-                             option.textContent = '📁 Certificados (por defecto)';
-                             select.appendChild(option);
-                         } else {
+                         // La carpeta se elige siempre a propósito: sin una carpeta por defecto
+                         // no hay forma de que un certificado caiga en una que nadie eligió.
+                         const placeholder = document.createElement('option');
+                         placeholder.value = '';
+                         placeholder.disabled = true;
+                         placeholder.selected = true;
+                         placeholder.textContent = 'Selecciona la carpeta…';
+                         select.appendChild(placeholder);
+                         
+                         if (folderKeys.length > 0) {
                              // Agregar todas las carpetas existentes
                              folderKeys.forEach(folderPath => {
                                  const option = document.createElement('option');
