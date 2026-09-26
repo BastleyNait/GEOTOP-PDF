@@ -1,5 +1,7 @@
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -50,3 +52,8 @@ tenants.json
 
 # Autoridad certificadora propia (Plan Integridad): nunca debe subirse
 certificado_raiz_propio/
+brag-output/
+brag-output-v2/
+banner-output/
+outreach/
+demo-output/

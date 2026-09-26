@@ -35,11 +35,82 @@
             cursor: nwse-resize; touch-action: none;
         }
 
+        .caja-estampa {
+            position: absolute;
+            border: 2px solid var(--acero);
+            background: color-mix(in srgb, var(--acero) 8%, transparent);
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+        .caja-estampa:active { cursor: grabbing; }
+        .caja-estampa.activa { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 10%, transparent); z-index: 5; }
+        .caja-estampa img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; display: block; }
+        .caja-estampa .asa { background: var(--acero); }
+        .caja-estampa.activa .asa { background: var(--acento); }
+
+        .selector-pagina {
+            display: flex; align-items: center; gap: 0.6rem;
+            margin-bottom: 1rem; font-size: 0.8125rem; color: var(--acero);
+        }
+        .selector-pagina select { width: auto; }
+
+        .estampa-fila {
+            display: flex; gap: 0.75rem; align-items: flex-start;
+            padding: 0.9rem 0; border-bottom: 1px solid var(--linea-suave);
+        }
+        .estampa-fila:first-child { padding-top: 0; }
+        .estampa-miniatura {
+            width: 48px; height: 48px; object-fit: contain; flex-shrink: 0;
+            border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            background:
+                linear-gradient(45deg, #eee 25%, transparent 25%, transparent 75%, #eee 75%) 0 0/12px 12px,
+                linear-gradient(45deg, #eee 25%, #fff 25%, #fff 75%, #eee 75%) 6px 6px/12px 12px;
+        }
+        .estampa-datos { flex: 1; min-width: 0; }
+        .estampa-datos strong { display: block; font-size: 0.8125rem; margin-bottom: 0.4rem; }
+        .campo-chico label { font-size: 0.75rem; }
+        .campo-chico input, .campo-chico select { padding: 0.4rem 0.55rem; font-size: 0.8125rem; }
+        .estampa-acciones { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+        .boton-icono-chico {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 26px; height: 26px;
+            background: none; border: 1px solid var(--linea);
+            border-radius: var(--radio-chico); color: var(--acero); cursor: pointer;
+            font-size: 0.75rem;
+        }
+        .boton-icono-chico:hover { background: var(--linea-suave); }
+        .boton-icono-chico:disabled { opacity: .4; cursor: not-allowed; }
+
         .panel-ajuste { position: sticky; top: 1.5rem; }
         .fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
         .acciones-editor { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.2rem; }
 
         .cargando-pdf { text-align: center; padding: 3.5rem 1.5rem; color: var(--acero); font-size: 0.9rem; }
+
+        .plantilla-actual {
+            display: flex; align-items: center; gap: 0.75rem;
+            padding: 0.9rem; margin-bottom: 0.9rem;
+            border: 1px solid var(--linea); border-radius: var(--radio);
+            background: var(--papel); font-size: 0.8125rem; color: var(--acero);
+        }
+        .plantilla-actual strong { display: block; font-size: 0.875rem; color: var(--tinta); }
+        .plantilla-actual i { font-size: 1.1rem; color: var(--acero-claro); }
+        .plantilla-actual .detalle { flex: 1; min-width: 0; }
+
+        .zona-plantilla {
+            display: block; width: 100%;
+            border: 1.5px dashed var(--linea); border-radius: var(--radio);
+            background: #FCFDFD; padding: 1rem; text-align: center; cursor: pointer;
+            transition: border-color .13s ease, background-color .13s ease;
+            font: inherit;
+        }
+        .zona-plantilla:hover, .zona-plantilla.encima { border-color: var(--acento); background: var(--info-fondo); }
+        .zona-plantilla i { font-size: 1.2rem; color: var(--acero-claro); display: block; margin-bottom: 0.4rem; }
+        .zona-plantilla strong { display: block; font-size: 0.8125rem; }
+        .zona-plantilla span { font-size: 0.75rem; color: var(--acero); }
+
+        .elegido-plantilla { margin-top: 0.6rem; font-size: 0.8125rem; display: flex; align-items: center; gap: 0.4rem; }
 
         @media (max-width: 1040px) {
             .editor { grid-template-columns: 1fr; }
@@ -60,7 +131,14 @@
     </div>
 
     <div class="editor">
-        <section class="tarjeta lienzo-caja">
+        <section class="tarjeta lienzo-caja" style="flex-direction:column;">
+            <div class="selector-pagina" id="selectorPaginaVista" hidden>
+                <label for="paginaVista">Estás viendo</label>
+                <select id="paginaVista">
+                    <option value="first">La primera página</option>
+                    <option value="last">La última página</option>
+                </select>
+            </div>
             <p id="cargando" class="cargando-pdf"><span class="girando"></span> Cargando la plantilla del certificado…</p>
             <div class="lienzo-envoltorio" id="envoltorio" hidden>
                 <canvas id="lienzo"></canvas>
@@ -69,10 +147,140 @@
                     <img id="imagenQr" alt="">
                     <span class="asa" id="asa" aria-hidden="true"></span>
                 </div>
+                <div id="capaEstampas"></div>
             </div>
         </section>
 
-        <aside class="tarjeta panel-ajuste">
+        <aside class="panel-ajuste" style="display:flex; flex-direction:column; gap:1.25rem;">
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera"><h2><i class="fas fa-file-pdf" aria-hidden="true"></i> Plantilla del certificado</h2></div>
+            <div class="tarjeta-cuerpo">
+                <div class="plantilla-actual">
+                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                    <span class="detalle">
+                        {% if tiene_plantilla_propia %}
+                            <strong>Usando tu certificado</strong>
+                            El editor y el PDF para imprimir encima usan tu propio diseño.
+                        {% else %}
+                            <strong>Usando la plantilla genérica</strong>
+                            Sube tu propio certificado en blanco para ajustar el QR sobre tu diseño real.
+                        {% endif %}
+                    </span>
+                </div>
+
+                <form method="post" action="{{ url_for('web.ajustes_qr_plantilla_guardar') }}" enctype="multipart/form-data">
+                    <button type="button" class="zona-plantilla" id="zonaPlantilla">
+                        <i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                        <strong>Arrastra tu PDF aquí o haz clic para elegirlo</strong>
+                        <span>El certificado en blanco (sin firmar), hasta 8&nbsp;MB.</span>
+                    </button>
+                    <input type="file" id="plantilla" name="plantilla" accept=".pdf,application/pdf"
+                           aria-label="Archivo de la plantilla" hidden>
+                    <p class="elegido-plantilla" id="elegidoPlantilla" hidden>
+                        <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                        <span id="nombrePlantillaElegida"></span>
+                    </p>
+                    <div class="acciones-editor">
+                        <button type="submit" class="btn btn-primario btn-chico" id="botonSubirPlantilla" disabled>Subir plantilla</button>
+                        {% if tiene_plantilla_propia %}
+                            <button type="submit" name="quitar_plantilla" value="1" class="btn btn-suave btn-chico" formnovalidate>
+                                Quitar y usar la genérica
+                            </button>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="tarjeta">
+            <div class="tarjeta-cabecera"><h2><i class="fas fa-stamp" aria-hidden="true"></i> Sellos y firmas</h2></div>
+            <div class="tarjeta-cuerpo">
+                <p class="pista">
+                    Súbelos una vez y el sistema los estampa junto con el QR, en el mismo
+                    paso en el que firma digitalmente. Puedes agregar varios y acomodarlos
+                    en capas: la de más abajo en esta lista queda debajo del resto.
+                </p>
+
+                <div id="listaEstampas">
+                    {% for estampa in estampas %}
+                    <div class="estampa-fila" data-id="{{ estampa.id }}">
+                        <img src="{{ estampa.data_url }}" alt="" class="estampa-miniatura">
+                        <div class="estampa-datos">
+                            <strong>{{ estampa.nombre }}</strong>
+                            <div class="fila-doble">
+                                <div class="campo campo-chico">
+                                    <label>Horizontal</label>
+                                    <input type="number" class="campoEstX" step="1" value="{{ estampa.x }}">
+                                </div>
+                                <div class="campo campo-chico">
+                                    <label>Vertical</label>
+                                    <input type="number" class="campoEstY" step="1" value="{{ estampa.y }}">
+                                </div>
+                            </div>
+                            <div class="fila-doble">
+                                <div class="campo campo-chico">
+                                    <label>Ancho</label>
+                                    <input type="number" class="campoEstAncho" step="1" min="10" value="{{ estampa.width }}">
+                                </div>
+                                <div class="campo campo-chico">
+                                    <label>Alto</label>
+                                    <input type="number" class="campoEstAlto" step="1" min="10" value="{{ estampa.height }}">
+                                </div>
+                            </div>
+                            <div class="campo campo-chico">
+                                <label>Página</label>
+                                <select class="campoEstPagina">
+                                    <option value="first" {% if estampa.page == 'first' %}selected{% endif %}>Primera</option>
+                                    <option value="last" {% if estampa.page == 'last' %}selected{% endif %}>Última</option>
+                                </select>
+                            </div>
+                            <div class="estampa-acciones">
+                                <button type="button" class="boton-icono-chico subirCapa" title="Subir de capa" aria-label="Subir de capa">
+                                    <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="boton-icono-chico bajarCapa" title="Bajar de capa" aria-label="Bajar de capa">
+                                    <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                                </button>
+                                <span class="guardadoEstampa" style="font-size:0.75rem;color:var(--acero);"></span>
+                                <form method="post" action="{{ url_for('web.ajustes_estampas_eliminar', estampa_id=estampa.id) }}" style="margin-left:auto;">
+                                    <button type="submit" class="btn btn-suave btn-chico">Eliminar</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if estampas|length < 8 %}
+                <form method="post" action="{{ url_for('web.ajustes_estampas_subir') }}" enctype="multipart/form-data"
+                      style="{{ 'margin-top:1.1rem;' if estampas }}">
+                    <div class="campo">
+                        <label for="nombreEstampa">Nombre (para reconocerla en la lista)</label>
+                        <input type="text" id="nombreEstampa" name="nombre" maxlength="60"
+                               placeholder="Firma del gerente, Sello de la empresa…">
+                    </div>
+                    <button type="button" class="zona-plantilla" id="zonaEstampa">
+                        <i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i>
+                        <strong>Arrastra una imagen aquí o haz clic para elegirla</strong>
+                        <span>PNG con fondo transparente, JPG o WEBP, hasta 2&nbsp;MB.</span>
+                    </button>
+                    <input type="file" id="estampa" name="estampa" accept=".png,.jpg,.jpeg,.webp"
+                           aria-label="Imagen del sello o la firma" hidden>
+                    <p class="elegido-plantilla" id="elegidoEstampa" hidden>
+                        <i class="fas fa-image" aria-hidden="true"></i>
+                        <span id="nombreEstampaElegida"></span>
+                    </p>
+                    <button type="submit" class="btn btn-primario btn-chico" id="botonSubirEstampa" disabled style="margin-top:0.7rem;">
+                        Agregar
+                    </button>
+                </form>
+                {% else %}
+                <p class="pista">Llegaste al máximo de 8 sellos y firmas. Elimina alguno para agregar otro.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="tarjeta">
             <div class="tarjeta-cabecera"><h2>Ajuste fino</h2></div>
             <div class="tarjeta-cuerpo">
                 <div class="fila-doble">
@@ -105,6 +313,7 @@
                     <button type="button" class="btn btn-suave" id="botonRestablecer">Descartar cambios</button>
                 </div>
             </div>
+        </section>
         </aside>
     </div>
 {% endblock %}
@@ -128,6 +337,13 @@
     let pdfDoc = null;
     let posicion = Object.assign({}, QR_GUARDADO);
 
+    // Página que se ve en el lienzo ahora mismo. Puede ser distinta de la
+    // página del QR: sirve para acomodar un sello en la última página sin
+    // mover el QR de la primera. redibujarEstampas la reasigna el bloque de
+    // sellos y firmas, más abajo en este mismo script.
+    let paginaVista = QR_GUARDADO.page;
+    let redibujarEstampas = () => {};
+
     const envoltorio = document.getElementById('envoltorio');
     const lienzo = document.getElementById('lienzo');
     const cargando = document.getElementById('cargando');
@@ -148,7 +364,7 @@
     }
 
     async function renderizarPagina() {
-        const numeroPagina = posicion.page === 'last' ? pdfDoc.numPages : 1;
+        const numeroPagina = paginaVista === 'last' ? pdfDoc.numPages : 1;
         const pagina = await pdfDoc.getPage(numeroPagina);
 
         const viewportBase = pagina.getViewport({ scale: 1 });
@@ -163,6 +379,7 @@
 
         await pagina.render({ canvasContext: lienzo.getContext('2d'), viewport }).promise;
         dibujarCajaQr();
+        redibujarEstampas();
     }
 
     function generarImagenQr(tamanoPx) {
@@ -177,7 +394,22 @@
         return canvasQr ? canvasQr.toDataURL('image/png') : '';
     }
 
+    // Con un solo página, "primera" y "última" son la misma físicamente: sin
+    // esto, un elemento guardado con page="last" en un PDF de una sola
+    // página quedaría escondido en el editor (el selector de vista ni
+    // siquiera se muestra con una sola página, así que no habría forma de
+    // volver a verlo).
+    function paginaEfectiva(valor) {
+        return (pdfDoc && pdfDoc.numPages <= 1) ? 'first' : valor;
+    }
+
     function dibujarCajaQr() {
+        if (paginaEfectiva(posicion.page) !== paginaVista) {
+            cajaQr.hidden = true;
+            return;
+        }
+        cajaQr.hidden = false;
+
         const tamPx = posicion.size * escala;
         cajaQr.style.width = tamPx + 'px';
         cajaQr.style.height = tamPx + 'px';
@@ -253,13 +485,25 @@
         posicion.size = parseFloat(campoSize.value) || posicion.size;
         posicion.page = campoPagina.value;
         limitarPosicion();
+        sincronizarVistaConQr();
         renderizarPagina();
+    }
+
+    // Mover el QR a otra página también cambia qué página se muestra, para
+    // seguir viéndolo. El selector de "Estás viendo" sigue disponible para
+    // mirar la otra página (por ejemplo, para acomodar un sello ahí) sin
+    // volver a mover el QR.
+    function sincronizarVistaConQr() {
+        paginaVista = posicion.page;
+        const selector = document.getElementById('paginaVista');
+        if (selector) selector.value = paginaVista;
     }
 
     [campoX, campoY, campoSize, campoPagina].forEach(campo => campo.addEventListener('change', desdeCampos));
 
     document.getElementById('botonRestablecer').addEventListener('click', () => {
         posicion = Object.assign({}, QR_GUARDADO);
+        sincronizarVistaConQr();
         renderizarPagina();
     });
 
@@ -287,15 +531,318 @@
         }
     });
 
+    document.getElementById('paginaVista').addEventListener('change', evento => {
+        paginaVista = evento.target.value;
+        renderizarPagina();
+    });
+
     (async function iniciar() {
         try {
             pdfDoc = await pdfjsLib.getDocument('{{ url_for("web.ajustes_qr_plantilla") }}').promise;
             cargando.hidden = true;
             envoltorio.hidden = false;
+            document.getElementById('selectorPaginaVista').hidden = pdfDoc.numPages <= 1;
             await renderizarPagina();
         } catch (error) {
-            cargando.textContent = 'No se pudo cargar la plantilla del certificado. Revisa que exista el archivo static/blank_template.pdf.';
+            cargando.textContent = 'No se pudo cargar la plantilla del certificado.';
         }
+    })();
+
+    // ----- subir la plantilla propia -----
+    (function () {
+        const zona = document.getElementById('zonaPlantilla');
+        const entrada = document.getElementById('plantilla');
+        const elegido = document.getElementById('elegidoPlantilla');
+        const nombreElegido = document.getElementById('nombrePlantillaElegida');
+        const botonSubir = document.getElementById('botonSubirPlantilla');
+
+        function mostrarElegido(archivo) {
+            if (!archivo) return;
+            nombreElegido.textContent = archivo.name + ' — se aplicará al subir';
+            elegido.hidden = false;
+            botonSubir.disabled = false;
+        }
+
+        zona.addEventListener('click', () => entrada.click());
+        entrada.addEventListener('change', () => mostrarElegido(entrada.files[0]));
+
+        ['dragenter', 'dragover'].forEach(evento => {
+            zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.add('encima'); });
+        });
+        ['dragleave', 'drop'].forEach(evento => {
+            zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.remove('encima'); });
+        });
+        zona.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                entrada.files = e.dataTransfer.files;
+                mostrarElegido(entrada.files[0]);
+            }
+        });
+    })();
+
+    // ----- sellos y firmas: varias imágenes en capas, junto al QR -----
+    (function () {
+        const capa = document.getElementById('capaEstampas');
+        const lista = document.getElementById('listaEstampas');
+        if (!capa || !lista) return;
+
+        const ESTAMPAS_GUARDADAS = {{ estampas|tojson }};
+
+        const estado = ESTAMPAS_GUARDADAS.map(guardada => ({
+            id: guardada.id,
+            x: guardada.x, y: guardada.y,
+            width: guardada.width, height: guardada.height,
+            page: guardada.page,
+            dataUrl: guardada.data_url,
+            fila: lista.querySelector('.estampa-fila[data-id="' + guardada.id + '"]'),
+            el: null, asa: null,
+        }));
+
+        function limitar(item) {
+            item.width = Math.max(item.width, 10);
+            item.height = Math.max(item.height, 10);
+            item.x = Math.min(Math.max(item.x, 0), Math.max(0, (anchoLienzo / escala) - item.width));
+            item.y = Math.min(Math.max(item.y, 0), Math.max(0, (altoLienzo / escala) - item.height));
+        }
+
+        function dibujar(item) {
+            if (!item.el) return;
+            item.el.style.width = (item.width * escala) + 'px';
+            item.el.style.height = (item.height * escala) + 'px';
+            item.el.style.left = (item.x * escala) + 'px';
+            item.el.style.top = (altoLienzo - (item.y + item.height) * escala) + 'px';
+        }
+
+        function actualizarCampos(item) {
+            if (!item.fila) return;
+            item.fila.querySelector('.campoEstX').value = Math.round(item.x);
+            item.fila.querySelector('.campoEstY').value = Math.round(item.y);
+            item.fila.querySelector('.campoEstAncho').value = Math.round(item.width);
+            item.fila.querySelector('.campoEstAlto').value = Math.round(item.height);
+            item.fila.querySelector('.campoEstPagina').value = item.page;
+        }
+
+        function seleccionar(item) {
+            estado.forEach(otro => { if (otro.el) otro.el.classList.toggle('activa', otro === item); });
+        }
+
+        const pendientes = {};
+        function guardar(item) {
+            clearTimeout(pendientes[item.id]);
+            pendientes[item.id] = setTimeout(async () => {
+                const indicador = item.fila ? item.fila.querySelector('.guardadoEstampa') : null;
+                try {
+                    const respuesta = await fetch('/api/ajustes/estampas/' + item.id, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ x: item.x, y: item.y, width: item.width, height: item.height, page: item.page }),
+                    });
+                    if (!respuesta.ok) throw new Error();
+                    if (indicador) {
+                        indicador.textContent = 'Guardado';
+                        setTimeout(() => { indicador.textContent = ''; }, 1500);
+                    }
+                } catch (error) {
+                    if (indicador) indicador.textContent = 'No se pudo guardar';
+                }
+            }, 500);
+        }
+
+        function habilitarTeclado(item) {
+            item.el.addEventListener('keydown', evento => {
+                const paso = evento.shiftKey ? 10 : 1;
+                const movimientos = {
+                    ArrowLeft:  () => { item.x -= paso; },
+                    ArrowRight: () => { item.x += paso; },
+                    ArrowUp:    () => { item.y += paso; },
+                    ArrowDown:  () => { item.y -= paso; },
+                };
+                if (!movimientos[evento.key]) return;
+                evento.preventDefault();
+                seleccionar(item);
+                movimientos[evento.key]();
+                limitar(item);
+                dibujar(item);
+                actualizarCampos(item);
+                guardar(item);
+            });
+        }
+
+        function crearCaja(item) {
+            const div = document.createElement('div');
+            div.className = 'caja-estampa';
+            div.tabIndex = 0;
+            div.setAttribute('role', 'application');
+            const nombre = item.fila && item.fila.querySelector('strong') ? item.fila.querySelector('strong').textContent : 'la estampa';
+            div.setAttribute('aria-label', 'Posición de ' + nombre + '. Usa las flechas del teclado para moverla.');
+
+            const img = document.createElement('img');
+            img.src = item.dataUrl;
+            img.alt = '';
+            div.appendChild(img);
+
+            const asa = document.createElement('span');
+            asa.className = 'asa';
+            asa.setAttribute('aria-hidden', 'true');
+            div.appendChild(asa);
+
+            div.addEventListener('pointerdown', evento => {
+                if (evento.target === asa) return;
+                iniciarArrastre(item, 'mover', evento);
+            });
+            asa.addEventListener('pointerdown', evento => {
+                evento.stopPropagation();
+                iniciarArrastre(item, 'tamano', evento);
+            });
+
+            capa.appendChild(div);
+            item.el = div;
+            item.asa = asa;
+            habilitarTeclado(item);
+        }
+
+        // Un solo arrastre activo a la vez, igual que con el QR, pero
+        // parametrizado por elemento para no repetir el manejo de puntero
+        // por cada sello o firma que se agregue.
+        let arrastreActivo = null;
+
+        function iniciarArrastre(item, tipo, evento) {
+            seleccionar(item);
+            arrastreActivo = {
+                item, tipo, x0: evento.clientX, y0: evento.clientY,
+                inicial: tipo === 'mover' ? { x: item.x, y: item.y } : { width: item.width, height: item.height },
+            };
+            (tipo === 'mover' ? item.el : item.asa).setPointerCapture(evento.pointerId);
+        }
+
+        window.addEventListener('pointermove', evento => {
+            if (!arrastreActivo) return;
+            const { item, tipo, x0, y0, inicial } = arrastreActivo;
+            const dx = (evento.clientX - x0) / escala;
+            const dy = (evento.clientY - y0) / escala;
+            if (tipo === 'mover') {
+                item.x = inicial.x + dx;
+                item.y = inicial.y - dy;
+            } else {
+                item.width = Math.max(inicial.width + dx, 10);
+                item.height = Math.max(inicial.height + dy, 10);
+            }
+            limitar(item);
+            dibujar(item);
+            actualizarCampos(item);
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!arrastreActivo) return;
+            const item = arrastreActivo.item;
+            arrastreActivo = null;
+            guardar(item);
+        });
+
+        redibujarEstampas = function () {
+            estado.forEach((item, indice) => {
+                if (!item.el) crearCaja(item);
+                const visible = paginaEfectiva(item.page) === paginaVista;
+                item.el.hidden = !visible;
+                item.el.style.zIndex = String(indice + 1);
+                if (visible) dibujar(item);
+            });
+        };
+
+        async function guardarOrden() {
+            try {
+                await fetch('/api/ajustes/estampas/reordenar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ order: estado.map(item => item.id) }),
+                });
+            } catch (error) {
+                // no es crítico: el orden guardado se retoma en la próxima carga
+            }
+        }
+
+        function actualizarBotonesCapa() {
+            estado.forEach((item, indice) => {
+                if (!item.fila) return;
+                item.fila.querySelector('.subirCapa').disabled = indice === estado.length - 1;
+                item.fila.querySelector('.bajarCapa').disabled = indice === 0;
+            });
+        }
+
+        function moverCapa(id, direccion) {
+            const indice = estado.findIndex(item => item.id === id);
+            const destino = indice + direccion;
+            if (destino < 0 || destino >= estado.length) return;
+
+            const [item] = estado.splice(indice, 1);
+            estado.splice(destino, 0, item);
+
+            estado.forEach(item => { if (item.fila) lista.appendChild(item.fila); });
+            redibujarEstampas();
+            actualizarBotonesCapa();
+            guardarOrden();
+        }
+
+        estado.forEach(item => {
+            if (!item.fila) return;
+
+            const campoX = item.fila.querySelector('.campoEstX');
+            const campoY = item.fila.querySelector('.campoEstY');
+            const campoAncho = item.fila.querySelector('.campoEstAncho');
+            const campoAlto = item.fila.querySelector('.campoEstAlto');
+            const campoPagina = item.fila.querySelector('.campoEstPagina');
+
+            function desdeCampos() {
+                item.x = parseFloat(campoX.value) || 0;
+                item.y = parseFloat(campoY.value) || 0;
+                item.width = parseFloat(campoAncho.value) || item.width;
+                item.height = parseFloat(campoAlto.value) || item.height;
+                item.page = campoPagina.value;
+                limitar(item);
+                redibujarEstampas();
+                guardar(item);
+            }
+            [campoX, campoY, campoAncho, campoAlto, campoPagina].forEach(c => c.addEventListener('change', desdeCampos));
+
+            item.fila.querySelector('.subirCapa').addEventListener('click', () => moverCapa(item.id, 1));
+            item.fila.querySelector('.bajarCapa').addEventListener('click', () => moverCapa(item.id, -1));
+        });
+
+        actualizarBotonesCapa();
+        if (pdfDoc) redibujarEstampas();
+
+        // ----- subir un sello o firma nuevo -----
+        const zonaEst = document.getElementById('zonaEstampa');
+        const entradaEst = document.getElementById('estampa');
+        const elegidoEst = document.getElementById('elegidoEstampa');
+        const nombreEst = document.getElementById('nombreEstampaElegida');
+        const botonEst = document.getElementById('botonSubirEstampa');
+        if (!zonaEst) return;
+
+        function mostrarElegidoEst(archivo) {
+            if (!archivo) return;
+            nombreEst.textContent = archivo.name + ' — se agregará al subir';
+            elegidoEst.hidden = false;
+            botonEst.disabled = false;
+        }
+
+        zonaEst.addEventListener('click', () => entradaEst.click());
+        entradaEst.addEventListener('change', () => mostrarElegidoEst(entradaEst.files[0]));
+
+        ['dragenter', 'dragover'].forEach(evento => {
+            zonaEst.addEventListener(evento, e => { e.preventDefault(); zonaEst.classList.add('encima'); });
+        });
+        ['dragleave', 'drop'].forEach(evento => {
+            zonaEst.addEventListener(evento, e => { e.preventDefault(); zonaEst.classList.remove('encima'); });
+        });
+        zonaEst.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                entradaEst.files = e.dataTransfer.files;
+                mostrarElegidoEst(entradaEst.files[0]);
+            }
+        });
     })();
 
     let redibujo = null;

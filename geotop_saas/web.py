@@ -1,5 +1,6 @@
 """Páginas del sistema."""
 
+import base64
 import logging
 import os
 import re
@@ -16,8 +17,9 @@ from flask import (
     send_file,
     url_for,
 )
+from PyPDF2 import PdfReader
 
-from . import activity, billing, certificates, pdf_tools, signing, users
+from . import activity, billing, certificates, pdf_tools, signing, stamps, users
 from .auth import admin_required, login_required
 from .config import invalidate_tenant_state, save_overrides
 
@@ -26,8 +28,22 @@ logger = logging.getLogger(__name__)
 bp = Blueprint("web", __name__)
 
 
-def _plantilla_en_blanco(tenant):
-    """Lee la plantilla del PDF en blanco. Solo lectura: funciona en serverless."""
+QR_TEMPLATE_KEY = "_config/plantilla_qr.pdf"
+QR_TEMPLATE_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _plantilla_en_blanco(storage, tenant):
+    """
+    PDF de fondo para el editor de posición del QR y para el "PDF con QR
+    para imprimir encima". Si la empresa subió su propio certificado en
+    blanco se usa ese (así el arrastre queda exacto sobre su diseño real);
+    si no, se usa la plantilla genérica del sistema.
+    """
+    try:
+        return storage.get_bytes(QR_TEMPLATE_KEY)
+    except Exception:
+        pass
+
     ruta = tenant.qr.blank_template
     if not os.path.isabs(ruta):
         ruta = os.path.join(os.path.dirname(os.path.dirname(__file__)), ruta)
@@ -163,10 +179,28 @@ def actividad():
 # ----- ajuste visual del QR -----
 
 
+def _estampas_con_imagen(storage):
+    """Las estampas guardadas, con su imagen embebida en base64 para el editor visual."""
+    resultado = []
+    for estampa in stamps.list_stamps(storage):
+        try:
+            contenido = storage.get_bytes(estampa["key"])
+        except Exception:
+            continue
+        b64 = base64.b64encode(contenido).decode("ascii")
+        resultado.append({**estampa, "data_url": f"data:{estampa['content_type']};base64,{b64}"})
+    return resultado
+
+
 @bp.get("/ajustes/qr")
 @admin_required
 def ajustes_qr():
-    return render_template("ajustes_qr.html")
+    tiene_plantilla_propia = g.storage.exists(QR_TEMPLATE_KEY)
+    return render_template(
+        "ajustes_qr.html",
+        tiene_plantilla_propia=tiene_plantilla_propia,
+        estampas=_estampas_con_imagen(g.storage),
+    )
 
 
 @bp.get("/ajustes/qr/plantilla.pdf")
@@ -174,10 +208,113 @@ def ajustes_qr():
 def ajustes_qr_plantilla():
     """PDF de referencia sobre el que se arrastra el QR en el editor visual."""
     try:
-        plantilla = _plantilla_en_blanco(g.tenant)
+        plantilla = _plantilla_en_blanco(g.storage, g.tenant)
     except OSError:
         abort(404)
     return send_file(BytesIO(plantilla), mimetype="application/pdf")
+
+
+@bp.post("/ajustes/qr/plantilla")
+@admin_required
+def ajustes_qr_plantilla_guardar():
+    """
+    Sube el propio PDF en blanco de la empresa para usarlo como fondo del
+    editor de posición del QR (y como base del "PDF con QR para imprimir
+    encima"), en vez de la plantilla genérica del sistema.
+    """
+    if request.form.get("quitar_plantilla") == "1":
+        try:
+            g.storage.delete(QR_TEMPLATE_KEY)
+        except Exception:
+            logger.warning("No se pudo borrar la plantilla propia del QR")
+        activity.log(g.storage, "ajustes.qr_plantilla_quitada", actor=g.user)
+        flash("Se quitó tu plantilla. El editor vuelve a usar la plantilla genérica.", "success")
+        return redirect(url_for("web.ajustes_qr"))
+
+    archivo = request.files.get("plantilla")
+    if not archivo or not archivo.filename:
+        flash("Elige un archivo PDF para usar como plantilla.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    if not archivo.filename.lower().endswith(".pdf"):
+        flash("La plantilla debe ser un archivo PDF.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    contenido = archivo.read(QR_TEMPLATE_MAX_BYTES + 1)
+    if len(contenido) > QR_TEMPLATE_MAX_BYTES:
+        flash("El PDF no puede pesar más de 8 MB. Prueba con un archivo más liviano.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    try:
+        # No usar pdf_tools.page_count: traga cualquier error y devuelve 0,
+        # así que un archivo que no es un PDF de verdad pasaría igual.
+        if len(PdfReader(BytesIO(contenido)).pages) < 1:
+            raise ValueError("El PDF no tiene páginas")
+    except Exception:
+        flash("Ese archivo no se pudo leer como PDF.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    g.storage.put_bytes(QR_TEMPLATE_KEY, contenido, content_type="application/pdf")
+    activity.log(g.storage, "ajustes.qr_plantilla_actualizada", actor=g.user)
+    flash("Plantilla actualizada. Ajusta el QR sobre tu propio certificado.", "success")
+    return redirect(url_for("web.ajustes_qr"))
+
+
+# ----- sellos y firmas manuscritas (capas estampadas junto al QR) -----
+
+ESTAMPA_MAX_BYTES = 2 * 1024 * 1024
+ESTAMPA_TIPOS = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+}
+
+
+@bp.post("/ajustes/estampas")
+@admin_required
+def ajustes_estampas_subir():
+    """
+    Sube una imagen (firma manuscrita, sello de la empresa, etc.) para
+    estamparla sobre el certificado junto con el QR, en el mismo paso en el
+    que se aplica la firma digital. Evita el ciclo de imprimir, firmar/sellar
+    a mano y volver a escanear -que además destruye la firma digital-.
+    """
+    archivo = request.files.get("estampa")
+    if not archivo or not archivo.filename:
+        flash("Elige una imagen para el sello o la firma.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    extension = archivo.filename.rsplit(".", 1)[-1].lower()
+    if extension not in ESTAMPA_TIPOS:
+        flash("El sello o la firma debe ser una imagen PNG, JPG o WEBP.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    contenido = archivo.read(ESTAMPA_MAX_BYTES + 1)
+    if len(contenido) > ESTAMPA_MAX_BYTES:
+        flash("La imagen no puede pesar más de 2 MB.", "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    nombre = (request.form.get("nombre") or "").strip() or "Sello o firma"
+
+    try:
+        stamps.add_stamp(g.storage, contenido, ESTAMPA_TIPOS[extension], nombre=nombre)
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("web.ajustes_qr"))
+
+    activity.log(g.storage, "ajustes.estampa_agregada", actor=g.user, nombre=nombre)
+    flash(f'"{nombre}" agregado. Acomódalo sobre el certificado.', "success")
+    return redirect(url_for("web.ajustes_qr"))
+
+
+@bp.post("/ajustes/estampas/<estampa_id>/eliminar")
+@admin_required
+def ajustes_estampas_eliminar(estampa_id):
+    if stamps.delete_stamp(g.storage, estampa_id):
+        activity.log(g.storage, "ajustes.estampa_eliminada", actor=g.user, target=estampa_id)
+        flash("Sello o firma eliminado.", "success")
+    return redirect(url_for("web.ajustes_qr"))
 
 
 # ----- identidad de la empresa (logo y colores) -----
@@ -332,7 +469,7 @@ def download_blank(key):
 
     registro = certificates.ensure_record(g.storage, g.tenant, key)
     try:
-        plantilla = _plantilla_en_blanco(g.tenant)
+        plantilla = _plantilla_en_blanco(g.storage, g.tenant)
     except OSError:
         logger.exception("No se encontró la plantilla del PDF en blanco")
         abort(500)

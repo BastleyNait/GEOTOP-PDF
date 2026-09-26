@@ -18,7 +18,7 @@ import uuid
 
 from flask import Blueprint, g, jsonify, request
 
-from . import activity, billing, certificates
+from . import activity, billing, certificates, stamps
 from .auth import admin_required, login_required
 from .storage import safe_key
 
@@ -353,6 +353,52 @@ def guardar_qr():
     overrides = _guarda_overrides({"qr": {"x": round(x, 1), "y": round(y, 1), "size": round(size, 1), "page": pagina}})
     activity.log(g.storage, "ajustes.qr_actualizado", actor=g.user, qr=overrides["qr"])
     return jsonify({"qr": overrides["qr"]})
+
+
+# ----- sellos y firmas manuscritas -----
+
+
+@bp.post("/ajustes/estampas/<estampa_id>")
+@admin_required
+def actualizar_estampa(estampa_id):
+    """Guarda posición, tamaño y página de un sello o firma, ajustados en el editor visual."""
+    datos = request.get_json(silent=True) or {}
+    try:
+        x = float(datos.get("x"))
+        y = float(datos.get("y"))
+        width = float(datos.get("width"))
+        height = float(datos.get("height"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Posición no válida"}), 400
+
+    if width <= 0 or width > 800 or height <= 0 or height > 800:
+        return jsonify({"error": "El tamaño no es válido"}), 400
+
+    pagina = datos.get("page") if datos.get("page") in ("first", "last") else "first"
+
+    estampa = stamps.update_stamp(g.storage, estampa_id, {
+        "x": round(x, 1), "y": round(y, 1),
+        "width": round(width, 1), "height": round(height, 1),
+        "page": pagina,
+    })
+    if not estampa:
+        return jsonify({"error": "No se encontró ese sello o firma"}), 404
+
+    activity.log(g.storage, "ajustes.estampa_actualizada", actor=g.user, target=estampa_id)
+    return jsonify({"estampa": estampa})
+
+
+@bp.post("/ajustes/estampas/reordenar")
+@admin_required
+def reordenar_estampas():
+    """Cambia el orden de las capas: el primer id de la lista queda debajo."""
+    datos = request.get_json(silent=True) or {}
+    ids = datos.get("order") or []
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"error": "Orden no válido"}), 400
+
+    nuevas = stamps.reorder(g.storage, ids)
+    return jsonify({"order": [e["id"] for e in nuevas]})
 
 
 # ----- facturación -----

@@ -109,6 +109,49 @@ def stamp_qr(pdf_bytes, url, qr_config):
     return _write(writer)
 
 
+def stamp_images(pdf_bytes, capas):
+    """
+    Estampa una o más imágenes sobre el PDF (firma manuscrita, sello de la
+    empresa, etc.), en el orden dado: la primera capa queda debajo, la
+    última encima. Cada capa es un dict con content, x, y, width, height y
+    page ("first" o "last"). Se usa antes del QR y de la firma digital, para
+    que el documento final salga con todo en un solo paso.
+    """
+    if not capas:
+        return pdf_bytes
+
+    reader = _leer(pdf_bytes)
+    size = page_size_of(pdf_bytes)
+    ultima = len(reader.pages) - 1
+
+    capas_por_pagina = {}
+    for capa in capas:
+        objetivo = ultima if capa.get("page") == "last" else 0
+        capas_por_pagina.setdefault(objetivo, []).append(capa)
+
+    overlays = {}
+    for objetivo, capas_pagina in capas_por_pagina.items():
+        buffer = BytesIO()
+        pdf = canvas.Canvas(buffer, pagesize=size)
+        for capa in capas_pagina:
+            pdf.drawImage(
+                ImageReader(BytesIO(capa["content"])),
+                capa["x"], capa["y"], capa["width"], capa["height"],
+                mask="auto",
+            )
+        pdf.save()
+        buffer.seek(0)
+        overlays[objetivo] = PdfReader(buffer).pages[0]
+
+    writer = PdfWriter()
+    for numero, page in enumerate(reader.pages):
+        if numero in overlays:
+            page.merge_page(overlays[numero])
+        writer.add_page(page)
+
+    return _write(writer)
+
+
 def blank_with_qr(template_bytes, url, qr_config):
     """
     PDF en blanco con el QR en la misma posición que en el certificado.

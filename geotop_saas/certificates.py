@@ -26,7 +26,7 @@ import unicodedata
 import uuid
 from datetime import datetime, timezone
 
-from . import pdf_tools, signing
+from . import pdf_tools, signing, stamps
 from .storage import safe_key
 
 logger = logging.getLogger(__name__)
@@ -80,6 +80,31 @@ def is_internal(key):
     return primer_segmento.startswith("_") or key.endswith(PLACEHOLDER)
 
 
+def _con_estampas(storage, documento):
+    """
+    Estampa el sello y la firma manuscrita de la empresa (si cargó alguna),
+    antes del QR y de la firma digital. Una capa que no se pueda leer del
+    bucket se ignora en vez de romper la emisión del certificado.
+    """
+    capas = []
+    for estampa in stamps.list_stamps(storage):
+        try:
+            contenido = storage.get_bytes(estampa["key"])
+        except Exception:
+            logger.warning("No se pudo leer la estampa %s, se omite", estampa.get("id"))
+            continue
+        capas.append({
+            "content": contenido,
+            "x": estampa["x"], "y": estampa["y"],
+            "width": estampa["width"], "height": estampa["height"],
+            "page": estampa.get("page", "first"),
+        })
+
+    if not capas:
+        return documento
+    return pdf_tools.stamp_images(documento, capas)
+
+
 def process(storage, tenant, pdf_parts, filename, folder=None, sign=True):
     """
     Procesa uno o varios PDFs y devuelve el registro del certificado.
@@ -91,6 +116,7 @@ def process(storage, tenant, pdf_parts, filename, folder=None, sign=True):
         raise ValueError("No se recibió ningún PDF")
 
     documento = pdf_parts[0] if len(pdf_parts) == 1 else pdf_tools.merge(pdf_parts)
+    documento = _con_estampas(storage, documento)
 
     certificate_id = new_certificate_id()
     url_verificacion = tenant.verification_url(certificate_id)

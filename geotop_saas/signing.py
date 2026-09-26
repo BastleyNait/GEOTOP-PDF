@@ -144,7 +144,11 @@ def sign_pdf(pdf_bytes, config, field_name="Firma"):
         # PAdES es el perfil de firma que piden las normas europeas y el que
         # usan las entidades de certificación en Latinoamérica.
         subfilter=SigSeedSubFilter.PADES,
-        embed_validation_info=bool(timestamper),
+        # embed_validation_info exige pasar ademas un validation_context (para
+        # buscar OCSP/CRL de la cadena) que este sistema no construye; iba
+        # atado a bool(timestamper) por error y rompia toda firma en cuanto se
+        # configuraba SIGNING_TIMESTAMP_URL.
+        embed_validation_info=False,
         use_pades_lta=False,
     )
 
