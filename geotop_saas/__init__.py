@@ -17,6 +17,7 @@ from flask import Flask, g, render_template, request, session
 
 from .config import load_tenants, platform_brand, resolve_tenant, resolve_tenant_with_state
 from .storage import CachedStorage
+from . import sitio
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ _storages = {}
 # Rutas que no pertenecen a ninguna empresa: el panel de plataforma (da de
 # alta empresas) y los webhooks de servicios externos (traen su propio id
 # de empresa en el payload, no en el dominio).
-TENANT_LESS_PREFIXES = ("/plataforma", "/webhooks/")
+TENANT_LESS_PREFIXES = ("/plataforma", "/webhooks/", "/producto")
 
 
 def get_storage(tenant):
@@ -72,10 +73,18 @@ def create_app():
         if request.path.startswith(TENANT_LESS_PREFIXES):
             return None
 
+        # En el dominio propio de la plataforma, la raíz es la página del producto
+        if sitio.es_host_del_sitio(request.host):
+            if request.path == "/":
+                return sitio.landing()
+            if not request.path.startswith("/static/"):
+                return render_template("sitio/sin_empresa.html", marca=platform_brand()), 404
+            return None
+
         tenants = get_tenants()
         tenant = resolve_tenant(tenants, request.host)
         if tenant is None:
-            return ("Empresa no encontrada para este dominio", 404)
+            return render_template("sitio/sin_empresa.html", marca=platform_brand()), 404
 
         storage = get_storage(tenant)
         tenant, estado = resolve_tenant_with_state(tenant, storage)
@@ -124,6 +133,28 @@ def create_app():
             return "—"
         return f"{momento.day} de {MESES[momento.month - 1]} de {momento.year}, {momento:%H:%M}"
 
+    @app.template_filter("firmante")
+    def _firmante(valor):
+        """
+        "Common Name: X, Organization: Y, Country: PE" -> "X · PE".
+        La organización se agrega solo si no está ya dentro del nombre.
+        """
+        import re
+
+        texto = str(valor or "").strip()
+        partes = dict(re.findall(r"([A-Za-z][A-Za-z ]*?):\s*(.+?)(?=,\s*[A-Za-z][A-Za-z ]*?:|$)", texto))
+        if not partes:
+            return texto
+        nombre = partes.get("Common Name", "").strip()
+        organizacion = partes.get("Organization", "").strip()
+        pais = partes.get("Country", "").strip()
+        trozos = [nombre] if nombre else []
+        if organizacion and organizacion.lower() not in nombre.lower():
+            trozos.append(organizacion)
+        if pais:
+            trozos.append(pais)
+        return " · ".join(trozos) or texto
+
     @app.template_filter("fecha_corta")
     def _fecha_corta(valor):
         momento = _a_local(valor)
@@ -145,12 +176,14 @@ def create_app():
     from .web import bp as web_bp
     from .plataforma import bp as plataforma_bp
     from .webhooks import bp as webhooks_bp
+    from .sitio import bp as sitio_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(api_bp)
     app.register_blueprint(web_bp)
     app.register_blueprint(plataforma_bp)
     app.register_blueprint(webhooks_bp)
+    app.register_blueprint(sitio_bp)
 
     @app.errorhandler(413)
     def _too_large(_error):

@@ -1,0 +1,594 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-26T17:57:43+00:00",
+  "title": "Design System: Certinube",
+  "extensions": {
+    "colorMeta": {
+      "firma": {
+        "role": "primary",
+        "displayName": "Azul tinta de firma",
+        "canonical": "oklch(42.6% 0.115 257)",
+        "tonalRamp": [
+          "oklch(15% 0.038 257)",
+          "oklch(26% 0.060 257)",
+          "oklch(38% 0.082 257)",
+          "oklch(49% 0.104 257)",
+          "oklch(61% 0.104 257)",
+          "oklch(72% 0.082 257)",
+          "oklch(84% 0.060 257)",
+          "oklch(95% 0.038 257)"
+        ]
+      },
+      "firma-hover": {
+        "role": "primary",
+        "displayName": "Azul tinta profundo",
+        "canonical": "oklch(37.0% 0.100 257)",
+        "tonalRamp": [
+          "oklch(15% 0.033 257)",
+          "oklch(26% 0.052 257)",
+          "oklch(38% 0.071 257)",
+          "oklch(49% 0.090 257)",
+          "oklch(61% 0.090 257)",
+          "oklch(72% 0.071 257)",
+          "oklch(84% 0.052 257)",
+          "oklch(95% 0.033 257)"
+        ]
+      },
+      "valido": {
+        "role": "secondary",
+        "displayName": "Verde válido",
+        "canonical": "oklch(48.5% 0.102 160)",
+        "tonalRamp": [
+          "oklch(15% 0.034 160)",
+          "oklch(26% 0.053 160)",
+          "oklch(38% 0.073 160)",
+          "oklch(49% 0.092 160)",
+          "oklch(61% 0.092 160)",
+          "oklch(72% 0.073 160)",
+          "oklch(84% 0.053 160)",
+          "oklch(95% 0.034 160)"
+        ]
+      },
+      "valido-fondo": {
+        "role": "secondary",
+        "displayName": "Fondo válido",
+        "canonical": "oklch(95.8% 0.013 160)",
+        "tonalRamp": [
+          "oklch(15% 0.013 160)",
+          "oklch(26% 0.013 160)",
+          "oklch(38% 0.013 160)",
+          "oklch(49% 0.013 160)",
+          "oklch(61% 0.013 160)",
+          "oklch(72% 0.013 160)",
+          "oklch(84% 0.013 160)",
+          "oklch(95% 0.013 160)"
+        ]
+      },
+      "valido-filete": {
+        "role": "secondary",
+        "displayName": "Filete válido",
+        "canonical": "oklch(85.3% 0.045 159)",
+        "tonalRamp": [
+          "oklch(15% 0.015 159)",
+          "oklch(26% 0.023 159)",
+          "oklch(38% 0.032 159)",
+          "oklch(49% 0.040 159)",
+          "oklch(61% 0.040 159)",
+          "oklch(72% 0.032 159)",
+          "oklch(84% 0.023 159)",
+          "oklch(95% 0.015 159)"
+        ]
+      },
+      "anulado": {
+        "role": "secondary",
+        "displayName": "Rojo anulado",
+        "canonical": "oklch(50.1% 0.178 29)",
+        "tonalRamp": [
+          "oklch(15% 0.059 29)",
+          "oklch(26% 0.093 29)",
+          "oklch(38% 0.127 29)",
+          "oklch(49% 0.161 29)",
+          "oklch(61% 0.161 29)",
+          "oklch(72% 0.127 29)",
+          "oklch(84% 0.093 29)",
+          "oklch(95% 0.059 29)"
+        ]
+      },
+      "anulado-fondo": {
+        "role": "secondary",
+        "displayName": "Fondo anulado",
+        "canonical": "oklch(95.7% 0.015 22)",
+        "tonalRamp": [
+          "oklch(15% 0.015 22)",
+          "oklch(26% 0.015 22)",
+          "oklch(38% 0.015 22)",
+          "oklch(49% 0.015 22)",
+          "oklch(61% 0.015 22)",
+          "oklch(72% 0.015 22)",
+          "oklch(84% 0.015 22)",
+          "oklch(95% 0.015 22)"
+        ]
+      },
+      "anulado-filete": {
+        "role": "secondary",
+        "displayName": "Filete anulado",
+        "canonical": "oklch(85.0% 0.050 24)",
+        "tonalRamp": [
+          "oklch(15% 0.017 24)",
+          "oklch(26% 0.026 24)",
+          "oklch(38% 0.036 24)",
+          "oklch(49% 0.045 24)",
+          "oklch(61% 0.045 24)",
+          "oklch(72% 0.036 24)",
+          "oklch(84% 0.026 24)",
+          "oklch(95% 0.017 24)"
+        ]
+      },
+      "atencion": {
+        "role": "tertiary",
+        "displayName": "Ámbar de atención",
+        "canonical": "oklch(49.9% 0.114 63)",
+        "tonalRamp": [
+          "oklch(15% 0.038 63)",
+          "oklch(26% 0.059 63)",
+          "oklch(38% 0.081 63)",
+          "oklch(49% 0.103 63)",
+          "oklch(61% 0.103 63)",
+          "oklch(72% 0.081 63)",
+          "oklch(84% 0.059 63)",
+          "oklch(95% 0.038 63)"
+        ]
+      },
+      "atencion-fondo": {
+        "role": "tertiary",
+        "displayName": "Fondo de atención",
+        "canonical": "oklch(96.7% 0.019 80)",
+        "tonalRamp": [
+          "oklch(15% 0.019 80)",
+          "oklch(26% 0.019 80)",
+          "oklch(38% 0.019 80)",
+          "oklch(49% 0.019 80)",
+          "oklch(61% 0.019 80)",
+          "oklch(72% 0.019 80)",
+          "oklch(84% 0.019 80)",
+          "oklch(95% 0.019 80)"
+        ]
+      },
+      "info-fondo": {
+        "role": "tertiary",
+        "displayName": "Fondo informativo",
+        "canonical": "oklch(95.9% 0.010 253)",
+        "tonalRamp": [
+          "oklch(15% 0.010 253)",
+          "oklch(26% 0.010 253)",
+          "oklch(38% 0.010 253)",
+          "oklch(49% 0.010 253)",
+          "oklch(61% 0.010 253)",
+          "oklch(72% 0.010 253)",
+          "oklch(84% 0.010 253)",
+          "oklch(95% 0.010 253)"
+        ]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Mesa gris cálido",
+        "canonical": "oklch(96.0% 0.004 106)",
+        "tonalRamp": [
+          "oklch(15% 0.004 106)",
+          "oklch(26% 0.004 106)",
+          "oklch(38% 0.004 106)",
+          "oklch(49% 0.004 106)",
+          "oklch(61% 0.004 106)",
+          "oklch(72% 0.004 106)",
+          "oklch(84% 0.004 106)",
+          "oklch(95% 0.004 106)"
+        ]
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Hoja",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "superficie-2": {
+        "role": "neutral",
+        "displayName": "Banda de cabecera",
+        "canonical": "oklch(97.6% 0.003 106)",
+        "tonalRamp": [
+          "oklch(15% 0.003 106)",
+          "oklch(26% 0.003 106)",
+          "oklch(38% 0.003 106)",
+          "oklch(49% 0.003 106)",
+          "oklch(61% 0.003 106)",
+          "oklch(72% 0.003 106)",
+          "oklch(84% 0.003 106)",
+          "oklch(95% 0.003 106)"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta azul-negra",
+        "canonical": "oklch(21.9% 0.021 255)",
+        "tonalRamp": [
+          "oklch(15% 0.007 255)",
+          "oklch(26% 0.011 255)",
+          "oklch(38% 0.015 255)",
+          "oklch(49% 0.019 255)",
+          "oklch(61% 0.019 255)",
+          "oklch(72% 0.015 255)",
+          "oklch(84% 0.011 255)",
+          "oklch(95% 0.007 255)"
+        ]
+      },
+      "acero": {
+        "role": "neutral",
+        "displayName": "Acero",
+        "canonical": "oklch(44.4% 0.024 251)",
+        "tonalRamp": [
+          "oklch(15% 0.008 251)",
+          "oklch(26% 0.013 251)",
+          "oklch(38% 0.017 251)",
+          "oklch(49% 0.022 251)",
+          "oklch(61% 0.022 251)",
+          "oklch(72% 0.017 251)",
+          "oklch(84% 0.013 251)",
+          "oklch(95% 0.008 251)"
+        ]
+      },
+      "acero-claro": {
+        "role": "neutral",
+        "displayName": "Acero claro",
+        "canonical": "oklch(50.5% 0.020 248)",
+        "tonalRamp": [
+          "oklch(15% 0.007 248)",
+          "oklch(26% 0.011 248)",
+          "oklch(38% 0.014 248)",
+          "oklch(49% 0.018 248)",
+          "oklch(61% 0.018 248)",
+          "oklch(72% 0.014 248)",
+          "oklch(84% 0.011 248)",
+          "oklch(95% 0.007 248)"
+        ]
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "oklch(86.4% 0.010 243)",
+        "tonalRamp": [
+          "oklch(15% 0.010 243)",
+          "oklch(26% 0.010 243)",
+          "oklch(38% 0.010 243)",
+          "oklch(49% 0.010 243)",
+          "oklch(61% 0.010 243)",
+          "oklch(72% 0.010 243)",
+          "oklch(84% 0.010 243)",
+          "oklch(95% 0.010 243)"
+        ]
+      },
+      "linea-suave": {
+        "role": "neutral",
+        "displayName": "Filete interior",
+        "canonical": "oklch(92.3% 0.004 237)",
+        "tonalRamp": [
+          "oklch(15% 0.004 237)",
+          "oklch(26% 0.004 237)",
+          "oklch(38% 0.004 237)",
+          "oklch(49% 0.004 237)",
+          "oklch(61% 0.004 237)",
+          "oklch(72% 0.004 237)",
+          "oklch(84% 0.004 237)",
+          "oklch(95% 0.004 237)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Solo la pregunta de portada de la landing."
+      },
+      "headline": {
+        "displayName": "Titular de sección",
+        "purpose": "Títulos de sección de la landing, máximo 26ch."
+      },
+      "veredicto": {
+        "displayName": "Veredicto",
+        "purpose": "Certificado válido / anulado / no encontrado en la verificación."
+      },
+      "title": {
+        "displayName": "Título de página",
+        "purpose": "Título sobre el filete doble en panel y plataforma."
+      },
+      "body": {
+        "displayName": "Texto del panel",
+        "purpose": "Panel y plataforma, 15px con cifras tabulares."
+      },
+      "body-sitio": {
+        "displayName": "Texto del sitio",
+        "purpose": "Landing, 17px (16px en móvil)."
+      },
+      "boton": {
+        "displayName": "Botón del panel",
+        "purpose": "Botones del panel y la plataforma."
+      },
+      "boton-sitio": {
+        "displayName": "Botón del sitio",
+        "purpose": "Botones de la landing."
+      },
+      "label": {
+        "displayName": "Rótulo (versalitas)",
+        "purpose": "Rótulos de campo, cabeceras de tabla y ficha, grupos del índice."
+      },
+      "etiqueta": {
+        "displayName": "Etiqueta de estado",
+        "purpose": "Sello de goma en pequeño: válido, anulado, atención, neutra."
+      },
+      "codigo": {
+        "displayName": "Código",
+        "purpose": "Código de verificación y números de serie (Source Code Pro)."
+      },
+      "huella": {
+        "displayName": "Huella",
+        "purpose": "SHA-256 del archivo, corte en cualquier carácter."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sombra-hoja",
+        "value": "0 0 0 1px rgba(20,27,36,.12), 0 1px 2px rgba(20,27,36,.06), 0 8px 22px -12px rgba(20,27,36,.2)",
+        "purpose": "La hoja de verificación sobre la mesa; incluye su propio filete, sin borde."
+      },
+      {
+        "name": "sombra-hoja-sitio",
+        "value": "0 0 0 1px rgba(20,27,36,.1), 0 1px 2px rgba(20,27,36,.07), 0 24px 48px -24px rgba(20,27,36,.35)",
+        "purpose": "Certificado dibujado y capturas de la landing."
+      },
+      {
+        "name": "sombra-lectura",
+        "value": "0 0 0 1px rgba(20,27,36,.14), 0 2px 6px rgba(20,27,36,.08), 0 30px 60px -24px rgba(20,27,36,.45)",
+        "purpose": "Lectura de verificación que flota sobre el certificado de la landing."
+      },
+      {
+        "name": "sombra-elevada",
+        "value": "0 18px 44px -14px rgba(20,27,36,.32)",
+        "purpose": "Modal, notificaciones y cajón del índice en móvil."
+      },
+      {
+        "name": "item-activo",
+        "value": "0 0 0 1px #CDD3D8, 0 1px 2px rgba(20,27,36,.06)",
+        "purpose": "Ítem activo del índice lateral."
+      },
+      {
+        "name": "canto-boton",
+        "value": "inset 0 -1px 0 rgba(20,27,36,.18)",
+        "purpose": "Grosor del botón de acción principal (2px en la landing)."
+      },
+      {
+        "name": "halo-foco-campo",
+        "value": "0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent)",
+        "purpose": "Foco de campos, junto con el filete en color de acción."
+      }
+    ],
+    "motion": [
+      {
+        "name": "curva",
+        "value": "cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Curva única del sistema."
+      },
+      {
+        "name": "estado",
+        "value": "0.1s-0.15s ease",
+        "purpose": "Hover y cambios de color de botones, filas e ítems."
+      },
+      {
+        "name": "aparecer",
+        "value": "0.2s curva, translateY(8px) a 0",
+        "purpose": "Entrada del modal."
+      },
+      {
+        "name": "notificacion",
+        "value": "0.2s entrada / 0.15s salida",
+        "purpose": "Notificaciones flotantes."
+      },
+      {
+        "name": "estampar",
+        "value": "0.42s curva, 0.12s de retraso; scale 1.35 a 1, rotate -16deg a -9deg",
+        "purpose": "El sello se estampa sobre el veredicto."
+      },
+      {
+        "name": "barrer",
+        "value": "1.1s curva, 0.5s de retraso",
+        "purpose": "Barrido de lectura sobre el QR del certificado dibujado."
+      },
+      {
+        "name": "emerger",
+        "value": "0.6s curva, 1.35s de retraso",
+        "purpose": "La lectura de verificación aparece junto al QR."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Anula animaciones y transiciones."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mesa-apilada",
+        "value": "1200px"
+      },
+      {
+        "name": "sitio-una-columna",
+        "value": "1020px"
+      },
+      {
+        "name": "indice-cajon",
+        "value": "1000px"
+      },
+      {
+        "name": "planes-apilados",
+        "value": "760px"
+      },
+      {
+        "name": "movil",
+        "value": "620px"
+      },
+      {
+        "name": "verificacion-estrecha",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón de acción",
+      "kind": "button",
+      "refersTo": "button-accion",
+      "description": "Acción principal. En el panel toma el --acento de la empresa; en superficies de Certinube, el azul tinta de firma.",
+      "html": "<button class=\"ds-btn-accion\">Emitir certificado</button>",
+      "css": ".ds-btn-accion{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:38px;padding:.55rem 1rem;border:1px solid transparent;border-radius:4px;font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .13s ease,border-color .13s ease,transform .13s cubic-bezier(.2,.8,.2,1);background:var(--acento, #1F4E8C);color:#fff;box-shadow:inset 0 -1px 0 rgba(20,27,36,.18);}.ds-btn-accion:hover{background:#183F73;}.ds-btn-accion:focus-visible{outline:2px solid var(--acento, #1F4E8C);outline-offset:2px;}.ds-btn-accion:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Botón suave",
+      "kind": "button",
+      "refersTo": "button-suave",
+      "description": "Acción secundaria: hoja blanca con filete.",
+      "html": "<button class=\"ds-btn-suave\">Cancelar</button>",
+      "css": ".ds-btn-suave{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:38px;padding:.55rem 1rem;border:1px solid transparent;border-radius:4px;font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .13s ease,border-color .13s ease,transform .13s cubic-bezier(.2,.8,.2,1);background:#FFFFFF;color:#141B24;border-color:#CDD3D8;}.ds-btn-suave:hover{background:#F7F7F5;border-color:#B9C0C6;}.ds-btn-suave:focus-visible{outline:2px solid var(--acento, #1F4E8C);outline-offset:2px;}.ds-btn-suave:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "button-peligro",
+      "description": "Anular, eliminar; acción por defecto del diálogo de confirmación.",
+      "html": "<button class=\"ds-btn-peligro\">Anular certificado</button>",
+      "css": ".ds-btn-peligro{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:38px;padding:.55rem 1rem;border:1px solid transparent;border-radius:4px;font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .13s ease,border-color .13s ease,transform .13s cubic-bezier(.2,.8,.2,1);background:#FFFFFF;color:#B3261E;border-color:#EDC2BE;}.ds-btn-peligro:hover{background:#FBEDEC;}.ds-btn-peligro:focus-visible{outline:2px solid var(--acento, #1F4E8C);outline-offset:2px;}.ds-btn-peligro:active{transform:translateY(1px);}"
+    },
+    {
+      "name": "Campo con rótulo",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Rótulo en versalitas sobre un campo blanco con filete; foco con filete y halo en color de acción.",
+      "html": "<div class=\"ds-campo\"><label for=\"ds-nombre\">Nombre de la empresa</label><input id=\"ds-nombre\" placeholder=\"Laboratorio Demo S.A.C.\"></div>",
+      "css": ".ds-campo{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;}.ds-campo label{display:block;margin-bottom:.4rem;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#4A5561;}.ds-campo input{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;width:100%;min-height:40px;padding:.55rem .75rem;background:#FFFFFF;color:#141B24;border:1px solid #CDD3D8;border-radius:4px;font-size:.9375rem;transition:border-color .13s ease,box-shadow .13s ease;}.ds-campo input::placeholder{color:#8A939B;}.ds-campo input:hover{border-color:#AEB6BD;}.ds-campo input:focus{outline:none;border-color:var(--acento, #1F4E8C);box-shadow:0 0 0 3px color-mix(in srgb, var(--acento, #1F4E8C) 18%, transparent);}"
+    },
+    {
+      "name": "Etiquetas de estado",
+      "kind": "chip",
+      "refersTo": "etiqueta-valido",
+      "description": "El sello de goma en pequeño: válido, anulado, atención y neutra.",
+      "html": "<span class=\"ds-etiqueta ds-valido\">Firmado</span> <span class=\"ds-etiqueta ds-anulado\">Anulado</span> <span class=\"ds-etiqueta ds-atencion\">No registrado</span> <span class=\"ds-etiqueta ds-neutra\">Con sello de tiempo</span>",
+      "css": ".ds-etiqueta{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:inline-flex;align-items:center;gap:.35rem;padding:.16rem .5rem;border:1px solid currentColor;border-radius:3px;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;}.ds-valido{background:#EAF4EE;color:#17704A;border-color:#B7D8C4;}.ds-anulado{background:#FBEDEC;color:#B3261E;border-color:#EDC2BE;}.ds-atencion{background:#FBF3E6;color:#8F5200;border-color:#E6CFA6;}.ds-neutra{background:#F7F7F5;color:#4A5561;border-color:#CDD3D8;}"
+    },
+    {
+      "name": "Cabecera de página con filete doble",
+      "kind": "custom",
+      "refersTo": "title",
+      "description": "Título y acciones sobre el filete doble de 3px en tinta, como la cabecera de un certificado impreso.",
+      "html": "<header class=\"ds-encabezado\"><div><h1>Certificados</h1><p>Busca, descarga o anula los certificados emitidos.</p></div><button class=\"ds-encabezado-btn\">Emitir certificado</button></header>",
+      "css": ".ds-encabezado{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;align-items:flex-end;justify-content:space-between;gap:1.25rem;flex-wrap:wrap;padding-bottom:1.05rem;border-bottom:3px double #141B24;color:#141B24;}.ds-encabezado h1{margin:0;font-size:1.625rem;font-weight:700;line-height:1.2;letter-spacing:-.02em;}.ds-encabezado p{margin:.3rem 0 0;color:#4A5561;font-size:.9375rem;}.ds-encabezado-btn{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:38px;padding:.55rem 1rem;border:1px solid transparent;border-radius:4px;font-size:.875rem;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .13s ease,border-color .13s ease,transform .13s cubic-bezier(.2,.8,.2,1);background:var(--acento, #1F4E8C);color:#fff;}.ds-encabezado-btn:hover{filter:brightness(1.1);}.ds-encabezado-btn:focus-visible{outline:2px solid var(--acento, #1F4E8C);outline-offset:2px;}"
+    },
+    {
+      "name": "Ficha etiqueta/valor",
+      "kind": "card",
+      "refersTo": "tarjeta",
+      "description": "El acta del certificado: rótulo en versalitas y valor en tinta, filas con filete interior; mono solo para códigos y huellas.",
+      "html": "<table class=\"ds-ficha\"><tbody><tr><th scope=\"row\">Documento</th><td>Certificado CAL-2026-00123.pdf</td></tr><tr><th scope=\"row\">Código de verificación</th><td class=\"ds-mono\">ae4970d9753d</td></tr><tr><th scope=\"row\">Fecha de emisión</th><td>15 de septiembre de 2026</td></tr></tbody></table>",
+      "css": ".ds-ficha{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;width:100%;border-collapse:collapse;background:#FFFFFF;color:#141B24;font-variant-numeric:tabular-nums;}.ds-ficha th,.ds-ficha td{padding:.7rem 0;border-bottom:1px solid #E3E6E8;text-align:left;font-size:.875rem;vertical-align:top;}.ds-ficha th{width:40%;padding-right:1rem;padding-top:.85rem;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5C6670;}.ds-ficha td{overflow-wrap:anywhere;}.ds-ficha tr:last-child th,.ds-ficha tr:last-child td{border-bottom:none;}.ds-mono{font-family:'Source Code Pro',ui-monospace,Menlo,Consolas,monospace;font-weight:600;letter-spacing:.08em;}"
+    },
+    {
+      "name": "Veredicto con sello",
+      "kind": "custom",
+      "refersTo": "veredicto-valido",
+      "description": "Cabecera de la hoja de verificación: estado en su color, filete doble en currentColor, sello circular estampado a -9 grados y línea de firma.",
+      "html": "<article class=\"ds-hoja\"><div class=\"ds-veredicto\"><div><h1>Certificado válido</h1><p>Emitido y firmado digitalmente por Laboratorio Demo.</p></div><svg class=\"ds-sello\" width=\"84\" height=\"84\" viewBox=\"0 0 120 120\" role=\"img\" aria-label=\"Sello: certificado válido\"><defs><path id=\"ds-arco\" d=\"M 60,60 m -45,0 a 45,45 0 1,1 90,0 a 45,45 0 1,1 -90,0\"/></defs><circle cx=\"60\" cy=\"60\" r=\"57\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"60\" cy=\"60\" r=\"52.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\"/><circle cx=\"60\" cy=\"60\" r=\"33\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><text fill=\"currentColor\" font-family=\"Libre Franklin, sans-serif\" font-size=\"9.2\" font-weight=\"700\" letter-spacing=\"1\"><textPath href=\"#ds-arco\" textLength=\"278\" lengthAdjust=\"spacing\">CERTIFICADO VÁLIDO · VERIFICADO EN LÍNEA ·</textPath></text><path d=\"M45 61 l10 10 l21 -23\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></div><div class=\"ds-linea-firma\"><strong>Firma digital</strong>Laboratorio Demo S.A.C.</div></article>",
+      "css": ".ds-hoja{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;max-width:520px;background:#FFFFFF;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px rgba(20,27,36,.12),0 1px 2px rgba(20,27,36,.06),0 8px 22px -12px rgba(20,27,36,.2);}.ds-veredicto{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.35rem 1.35rem 1.25rem;background:#EAF4EE;color:#17704A;border-bottom:3px double currentColor;}.ds-veredicto h1{margin:0;font-size:1.75rem;font-weight:800;line-height:1.1;letter-spacing:-.025em;}.ds-veredicto p{margin:.45rem 0 0;font-size:.9375rem;color:#141B24;max-width:34ch;}.ds-sello{flex-shrink:0;transform:rotate(-9deg);animation:ds-estampar .42s cubic-bezier(.2,.8,.2,1) .12s both;}@keyframes ds-estampar{from{opacity:0;transform:rotate(-16deg) scale(1.35);}60%{opacity:1;transform:rotate(-8deg) scale(.96);}to{opacity:1;transform:rotate(-9deg) scale(1);}}.ds-linea-firma{margin:1rem 1.35rem 1.25rem;padding-top:.6rem;border-top:1px solid #141B24;font-size:.8125rem;color:#4A5561;}.ds-linea-firma strong{display:block;color:#141B24;font-size:.875rem;font-weight:600;}@media (prefers-reduced-motion: reduce){.ds-sello{animation:none;}}"
+    },
+    {
+      "name": "Índice lateral",
+      "kind": "nav",
+      "refersTo": "rail",
+      "description": "Banda gris de 248px; ítem activo como hoja blanca pequeña; firma de Certinube al pie.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Navegación\"><a href=\"#\" aria-current=\"page\">Certificados</a><a href=\"#\">Emitir</a><p class=\"ds-rail-grupo\">Administración</p><a href=\"#\">Usuarios</a><a href=\"#\">Identidad</a><span class=\"ds-firma\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"2.5\" width=\"27\" height=\"27\" rx=\"4\" stroke=\"currentColor\" stroke-width=\"3\"/><rect x=\"9.5\" y=\"9.5\" width=\"13\" height=\"13\" rx=\"1.5\" fill=\"var(--marca-punto, #1F4E8C)\"/></svg> Certinube</span></nav>",
+      "css": ".ds-rail{font-family:'Libre Franklin',system-ui,-apple-system,'Segoe UI',sans-serif;width:248px;display:flex;flex-direction:column;gap:1px;padding:.75rem .6rem;background:#F7F7F5;border-right:1px solid #CDD3D8;}.ds-rail a{display:flex;align-items:center;gap:.7rem;padding:.52rem .8rem;border-radius:4px;color:#4A5561;font-weight:500;font-size:.875rem;text-decoration:none;transition:background-color .12s ease,color .12s ease;}.ds-rail a:hover{background:#E9EBE8;color:#141B24;}.ds-rail a[aria-current=\"page\"]{background:#FFFFFF;color:#141B24;font-weight:600;box-shadow:0 0 0 1px #CDD3D8,0 1px 2px rgba(20,27,36,.06);}.ds-rail a:focus-visible{outline:2px solid var(--acento, #1F4E8C);outline-offset:2px;}.ds-rail-grupo{margin:0;padding:1.1rem .8rem .4rem;font-size:.6875rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5C6670;}.ds-firma{display:flex;align-items:center;gap:.45rem;margin:.85rem .8rem 0;padding-top:.8rem;border-top:1px solid #E3E6E8;color:#5C6670;font-size:.75rem;font-weight:600;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El Informe de Calibración",
+    "overview": "La interfaz de Certinube se compone con la gramática del mismo documento que emiten sus clientes: un certificado ISO/IEC 17025. Cada pantalla es una hoja blanca apoyada sobre una mesa gris cálido. Arriba lleva una cabecera con referencia y filete doble; el contenido va en fichas de etiqueta y valor dentro de celdas con filete, los listados son tablas de resultados y el estado se estampa con un sello circular. Quien usa el panel, quien lo verifica en campo y quien lo evalúa desde la landing leen el mismo idioma visual que ya conocen del papel.\n\nEl sistema es denso, sobrio y de oficina técnica. La jerarquía la marcan los filetes, las versalitas pequeñas y el peso tipográfico, no el color. El color casi no aparece: la acción la pone la marca de la empresa (en el panel) o el azul tinta de firma (en las superficies de Certinube), y el verde y el rojo quedan reservados al veredicto del certificado. Se rechaza el SaaS genérico: nada de tarjetas con icono en rejilla, degradados ni capturas dentro de una laptop.\n\nConviven dos marcas. La empresa emisora manda en su panel, su acceso y la cabecera de su página de verificación; Certinube respalda discretamente con su símbolo (el patrón de posición de un QR) al pie. En la landing, el panel de plataforma y la página de empresa inexistente, Certinube es la única identidad.",
+    "keyCharacteristics": [
+      "Hoja blanca (`superficie`) sobre mesa gris cálido (`papel`); tinta azul-negra para el texto.",
+      "Cabecera de página con filete doble de 3 px en tinta.",
+      "Rótulos en versalitas pequeñas con tracking (mayúsculas de 0.6875rem a 0.08em).",
+      "Cifras tabulares en todo el sistema; monoespaciada solo para códigos, series y huellas.",
+      "Esquinas de documento: 3, 4 y 6 px.",
+      "Sello circular vectorial como único portador visual del estado.",
+      "Elevación declarada una sola vez por superficie."
+    ],
+    "rules": [
+      {
+        "name": "La Regla del Veredicto",
+        "body": "El verde solo dice \"válido\" y el rojo solo dice \"anulado\" o \"alterado\". Nunca decoran, nunca marcan una marca, nunca ilustran. Si un elemento verde o rojo no habla del estado de un certificado o del resultado de una acción, está mal.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla de las Dos Marcas",
+        "body": "Dentro del panel de una empresa, la acción es el color de esa empresa. El azul tinta de firma vive solo donde Certinube es la identidad: landing, panel de plataforma y página de empresa inexistente.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla de la Mesa y la Hoja",
+        "body": "El fondo es siempre la mesa gris cálido y el contenido va sobre hojas blancas. No se pinta una sección entera de color, salvo el cierre en tinta de la landing.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla de la Máquina de Escribir",
+        "body": "Source Code Pro solo para códigos de verificación, números de serie, números de certificado y huellas. Nunca para títulos, rótulos, botones ni cifras comunes; las cifras comunes usan Libre Franklin con `tabular-nums`, que está activado en todo el `body`.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla del Rótulo",
+        "body": "Toda etiqueta de un par etiqueta/valor, toda cabecera de tabla y todo grupo de navegación se escribe en versalitas pequeñas: mayúsculas de 0.6875rem, peso 600–700, tracking de 0.06–0.1em, en acero o acero claro. El valor va en caja normal y en tinta.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla de la Elevación Única",
+        "body": "Cada superficie declara su profundidad una sola vez: un filete de 1 px **o** una sombra que incluye su propio filete. Nunca un borde más una sombra ancha.",
+        "section": "elevation"
+      },
+      {
+        "name": "La Regla del Filete Doble",
+        "body": "Toda página del panel y de la plataforma abre con su título sobre un filete doble de 3 px en tinta, como la cabecera de un certificado impreso. Es la firma estructural del sistema: no se reemplaza por una sombra ni por un fondo de color.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** abrir cada página del panel con título y acciones sobre un filete doble de 3 px en tinta.",
+      "**Do** escribir todo rótulo, cabecera de tabla y etiqueta de ficha en versalitas pequeñas (0.6875rem, 600, 0.08em) en acero o acero claro.",
+      "**Do** usar el color de la empresa (`--acento`, `--primario`) para la acción dentro de su panel, y el azul tinta de firma (#1F4E8C) solo en la landing, la plataforma y la página de empresa inexistente.",
+      "**Do** reservar el verde válido y el rojo anulado para el estado del certificado y el resultado de las acciones.",
+      "**Do** mostrar el estado con el sello circular y las etiquetas de goma, siempre acompañados de texto.",
+      "**Do** mantener `tabular-nums` en todo el texto y usar Source Code Pro solo para códigos, series y huellas.",
+      "**Do** separar superficies con filete de 1 px y cambio tonal; elevar solo la hoja, con la sombra que trae su propio filete.",
+      "**Do** tratar de \"usted\" en todo lo que ven prospectos y clientes finales (landing, verificación, mensajes de venta). El panel interno conserva el \"tú\" con el que fue escrito; cambiarlo es una **decisión abierta** que depende del dueño.",
+      "**Do** mantener los planes de la landing sin precios: se nombran por la firma que incluyen y el precio se envía con la demostración."
+    ],
+    "donts": [
+      "**Don't** usar verde ni rojo como decoración, color de marca o acento de sección.",
+      "**Don't** poner el azul de Certinube como color de acción dentro del panel de una empresa.",
+      "**Don't** combinar un borde con una sombra ancha en la misma superficie.",
+      "**Don't** redondear más de 6 px una superficie de documento, ni usar formas de píldora.",
+      "**Don't** usar la monoespaciada para títulos, rótulos, botones o cifras comunes.",
+      "**Don't** componer con tarjetas de ícono en rejilla, degradados ni capturas dentro de una laptop.",
+      "**Don't** publicar precios en la landing.",
+      "**Don't** inventar testimonios, logos de clientes ni cifras: la única prueba social es \"una empresa del rubro con más de 900 certificados en la nube\"."
+    ]
+  }
+}

@@ -2,99 +2,143 @@
 {% import "_marca.html" as marcas %}
 {% set mostrar_menu = false %}
 
+{% if not record %}{% set estado = 'desconocido' %}
+{% elif record.revoked %}{% set estado = 'anulado' %}
+{% else %}{% set estado = 'valido' %}{% endif %}
+
 {% block title %}
-    {%- if not record %}Certificado no encontrado
-    {%- elif record.revoked %}Certificado anulado
+    {%- if estado == 'desconocido' %}Certificado no encontrado
+    {%- elif estado == 'anulado' %}Certificado anulado
     {%- else %}Certificado válido{% endif %} · {{ branding.company_name }}
 {% endblock %}
 
 {% block estilos %}
-        .verificacion { max-width: 540px; margin: 0 auto; padding: 4vh 1.15rem 3rem; }
+        body { background: var(--papel); }
+        main { padding: 0; }
 
-        .emisor { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.4rem; }
-        .emisor .quien { font-size: 0.8125rem; color: var(--acero); line-height: 1.35; }
-        .emisor .quien strong { display: block; font-size: 0.9375rem; color: var(--tinta); font-weight: 600; }
+        .verificacion { max-width: 560px; margin: 0 auto; padding: max(1.25rem, 4vh) 1rem 3rem; }
 
-        /*  El veredicto es lo primero que tiene que leer quien escanea el QR,
-            muchas veces de pie y con el papel en la mano.                      */
-        .veredicto { border: 1px solid var(--linea); border-radius: var(--radio-grande); overflow: hidden; background: var(--superficie); }
+        .emisor {
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .emisor-marca { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+        .emisor-marca strong { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+        .emisor .rotulo { text-align: right; flex-shrink: 0; }
 
-        .veredicto-cabecera { display: flex; align-items: center; gap: 0.9rem; padding: 1.4rem 1.4rem 1.3rem; }
-        .veredicto-cabecera i { font-size: 1.75rem; flex-shrink: 0; }
-        .veredicto-cabecera h1 { font-size: 1.25rem; }
-        .veredicto-cabecera p { font-size: 0.875rem; margin-top: 0.2rem; }
+        /* La hoja: lo que quien escanea compara con el papel que tiene en la mano */
+        .hoja {
+            background: var(--superficie);
+            border-radius: var(--radio-grande);
+            box-shadow: var(--sombra-hoja);
+            overflow: hidden;
+        }
 
-        .es-valido .veredicto-cabecera { background: var(--valido-fondo); color: #05593B; }
-        .es-valido .veredicto-cabecera i { color: var(--valido); }
-        .es-anulado .veredicto-cabecera { background: var(--anulado-fondo); color: #8E1B12; }
-        .es-anulado .veredicto-cabecera i { color: var(--anulado); }
-        .es-desconocido .veredicto-cabecera { background: var(--atencion-fondo); color: #7C3D06; }
-        .es-desconocido .veredicto-cabecera i { color: var(--atencion); }
+        .veredicto {
+            position: relative;
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: 1.35rem 1.35rem 1.25rem;
+            border-bottom: 3px double currentColor;
+        }
+        .es-valido .veredicto { background: var(--valido-fondo); color: var(--valido); }
+        .es-anulado .veredicto { background: var(--anulado-fondo); color: var(--anulado); }
+        .es-desconocido .veredicto { background: var(--atencion-fondo); color: var(--atencion); }
 
-        .veredicto-cuerpo { padding: 0.35rem 1.4rem 1.4rem; }
+        .veredicto h1 { font-size: 1.75rem; line-height: 1.1; letter-spacing: -0.025em; font-weight: 800; }
+        .veredicto p { margin-top: 0.45rem; font-size: 0.9375rem; color: var(--tinta); max-width: 34ch; }
 
-        .codigo-verificacion { font-size: 0.9375rem; letter-spacing: 0.06em; }
-        .huella { font-size: 0.75rem; color: var(--acero); overflow-wrap: anywhere; line-height: 1.5; }
+        .veredicto .sello {
+            transform: rotate(-9deg);
+            animation: estampar .42s var(--curva) .12s both;
+        }
+        @keyframes estampar {
+            from { opacity: 0; transform: rotate(-16deg) scale(1.35); }
+            60%  { opacity: 1; transform: rotate(-8deg) scale(.96); }
+            to   { opacity: 1; transform: rotate(-9deg) scale(1); }
+        }
 
-        .acciones-verificacion { display: flex; gap: 0.65rem; flex-wrap: wrap; padding: 0 1.4rem 1.4rem; }
-        .acciones-verificacion .btn { flex: 1; min-width: 180px; }
+        .cuerpo-hoja { padding: 0.35rem 1.35rem 0.5rem; }
 
-        .respaldo { margin-top: 1.5rem; text-align: center; font-size: 0.8125rem; color: var(--acero); }
-        .respaldo .firma-producto { justify-content: center; border: none; margin: 0.5rem 0 0; padding: 0; }
+        .codigo-verificacion { font-size: 1rem; font-weight: 600; letter-spacing: 0.08em; }
+        .huella { font-size: 0.75rem; color: var(--acero); overflow-wrap: anywhere; line-height: 1.55; }
+        .etiquetas { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
-        .sin-registro { font-size: 0.9rem; color: var(--acero); padding: 0 1.4rem 1.4rem; }
+        /* Línea de firma, como el pie de un certificado impreso */
+        .linea-firma {
+            margin: 0.4rem 1.35rem 1.25rem;
+            padding-top: 0.6rem;
+            border-top: 1px solid var(--tinta);
+            display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+            font-size: 0.8125rem; color: var(--acero);
+        }
+        .linea-firma strong { display: block; color: var(--tinta); font-size: 0.875rem; font-weight: 600; }
+
+        .comparar {
+            padding: 1.1rem 1.35rem 1.35rem;
+            background: var(--superficie-2);
+            border-top: 1px solid var(--linea);
+        }
+        .comparar p { font-size: 0.875rem; color: var(--acero); margin-bottom: 0.85rem; }
+        .comparar .btn { width: 100%; min-height: 46px; font-size: 0.9375rem; }
+
+        .sin-registro { font-size: 0.9375rem; color: var(--acero); padding: 1.1rem 1.35rem 1.35rem; }
+        .sin-registro p + p { margin-top: 0.6rem; }
+
+        .respaldo {
+            margin-top: 1.4rem;
+            display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+            text-align: center; font-size: 0.8125rem; color: var(--acero);
+        }
+        .respaldo .firma-producto { border: none; margin: 0; padding: 0; color: var(--acero); }
+
+        @media (max-width: 420px) {
+            .veredicto { align-items: flex-start; }
+            .veredicto h1 { font-size: 1.5rem; }
+            .veredicto .sello { width: 84px; height: 84px; }
+            .ficha th { width: 36%; }
+        }
 {% endblock %}
 
 {% block contenido %}
     <div class="verificacion">
-        <div class="emisor">
-            {{ marcas.logo_empresa(branding, 40) }}
-            <span class="quien">
+        <header class="emisor">
+            <span class="emisor-marca">
+                {{ marcas.logo_empresa(branding, 36) }}
                 <strong>{{ branding.company_name }}</strong>
-                Verificación de certificados
             </span>
-        </div>
+            <span class="rotulo">Verificación<br>de certificados</span>
+        </header>
 
-        {% if not record %}
-            <div class="veredicto es-desconocido">
-                <div class="veredicto-cabecera">
-                    <i class="fas fa-circle-question" aria-hidden="true"></i>
-                    <div>
-                        <h1>No encontramos este certificado</h1>
-                        <p>El código que escaneaste no corresponde a ningún certificado emitido por {{ branding.company_name }}.</p>
-                    </div>
-                </div>
-                <p class="sin-registro">
-                    Revisa que el código del documento esté completo y vuelve a escanearlo. Si el problema
-                    sigue, comunícate con {{ branding.company_name }} para confirmar la validez del documento.
-                </p>
-            </div>
-
-        {% else %}
-            <div class="veredicto {{ 'es-anulado' if record.revoked else 'es-valido' }}">
-                <div class="veredicto-cabecera">
-                    {% if record.revoked %}
-                        <i class="fas fa-circle-xmark" aria-hidden="true"></i>
-                        <div>
-                            <h1>Certificado anulado</h1>
-                            <p>{{ branding.company_name }} dio de baja este certificado{% if record.revoked_at %} el {{ record.revoked_at|fecha_larga }}{% endif %}. Ya no es válido.</p>
-                        </div>
+        <article class="hoja es-{{ estado }}" aria-labelledby="titulo-veredicto">
+            <div class="veredicto">
+                <div>
+                    {% if estado == 'desconocido' %}
+                        <h1 id="titulo-veredicto">No encontramos este certificado</h1>
+                        <p>El código escaneado no corresponde a ningún certificado emitido por {{ branding.company_name }}.</p>
+                    {% elif estado == 'anulado' %}
+                        <h1 id="titulo-veredicto">Certificado anulado</h1>
+                        <p>{{ branding.company_name }} dio de baja este certificado{% if record.revoked_at %} el {{ record.revoked_at|fecha_larga }}{% endif %}. Ya no es válido.</p>
                     {% else %}
-                        <i class="fas fa-circle-check" aria-hidden="true"></i>
-                        <div>
-                            <h1>Certificado válido</h1>
-                            <p>
-                                {%- if record.signature and record.signature.signed -%}
-                                    Emitido y firmado digitalmente por {{ branding.company_name }}.
-                                {%- else -%}
-                                    Emitido por {{ branding.company_name }}.
-                                {%- endif -%}
-                            </p>
-                        </div>
+                        <h1 id="titulo-veredicto">Certificado válido</h1>
+                        <p>
+                            {%- if record.signature and record.signature.signed -%}
+                                Emitido y firmado digitalmente por {{ branding.company_name }}.
+                            {%- else -%}
+                                Emitido por {{ branding.company_name }} y registrado en línea.
+                            {%- endif -%}
+                        </p>
                     {% endif %}
                 </div>
+                {{ marcas.sello(estado, 104, 'sello-verificacion') }}
+            </div>
 
-                <div class="veredicto-cuerpo">
+            {% if estado == 'desconocido' %}
+                <div class="sin-registro">
+                    <p>Revise que el código impreso esté completo y vuelva a escanearlo.</p>
+                    <p>Si el problema continúa, comuníquese con {{ branding.company_name }} antes de dar el documento por válido.</p>
+                </div>
+            {% else %}
+                <div class="cuerpo-hoja">
                     <table class="ficha">
                         <tbody>
                             <tr>
@@ -113,19 +157,20 @@
                                 <tr>
                                     <th scope="row">Firma digital</th>
                                     <td>
-                                        {% if record.signature.signed %}
-                                            <span class="etiqueta etiqueta-valido">
-                                                <i class="fas fa-shield-halved" aria-hidden="true"></i> Firmado
-                                            </span>
-                                            {% if record.signature.timestamped %}
-                                                <span class="etiqueta etiqueta-neutra">Con sello de tiempo</span>
+                                        <span class="etiquetas">
+                                            {% if record.signature.signed %}
+                                                <span class="etiqueta etiqueta-valido">
+                                                    <i class="fas fa-shield-halved" aria-hidden="true"></i> Firmado
+                                                </span>
+                                                {% if record.signature.timestamped %}
+                                                    <span class="etiqueta etiqueta-neutra">
+                                                        <i class="fas fa-clock" aria-hidden="true"></i> Con sello de tiempo
+                                                    </span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="etiqueta etiqueta-neutra">Sin firma digital</span>
                                             {% endif %}
-                                            {% if record.signature.subject %}
-                                                <p class="huella" style="margin-top:.4rem;">{{ record.signature.subject }}</p>
-                                            {% endif %}
-                                        {% else %}
-                                            <span class="etiqueta etiqueta-neutra">Sin firma digital</span>
-                                        {% endif %}
+                                        </span>
                                     </td>
                                 </tr>
                             {% endif %}
@@ -137,7 +182,7 @@
                             {% endif %}
                             {% if record.sha256 %}
                                 <tr>
-                                    <th scope="row">Huella del archivo</th>
+                                    <th scope="row">Huella del archivo <span class="sr-only">(SHA-256)</span></th>
                                     <td class="huella mono" translate="no">{{ record.sha256 }}</td>
                                 </tr>
                             {% endif %}
@@ -145,19 +190,34 @@
                     </table>
                 </div>
 
-                {% if file_url and not record.revoked %}
-                    <div class="acciones-verificacion">
+                {% if record.signature and record.signature.signed and record.signature.subject %}
+                    <div class="linea-firma">
+                        <span>
+                            <strong>Firma digital</strong>
+                            {{ record.signature.subject|firmante }}
+                        </span>
+                    </div>
+                {% endif %}
+
+                {% if es_ejemplo %}
+                    <div class="comparar">
+                        <p>Esta es una verificación de ejemplo, con datos ficticios. Así ve su cliente cada certificado que usted emite con Certinube.</p>
+                        <a class="btn btn-primario" href="{{ enlace_sitio }}">Conocer Certinube</a>
+                    </div>
+                {% elif file_url and not record.revoked %}
+                    <div class="comparar">
+                        <p>Abra el original guardado en la nube y compárelo con el papel que tiene en la mano. Si no coinciden, el papel fue alterado.</p>
                         <a class="btn btn-primario" href="{{ file_url }}" target="_blank" rel="noopener">
-                            <i class="fas fa-file-pdf" aria-hidden="true"></i> Ver el certificado
+                            <i class="fas fa-file-pdf" aria-hidden="true"></i> Ver el certificado original
                         </a>
                     </div>
                 {% endif %}
-            </div>
-        {% endif %}
+            {% endif %}
+        </article>
 
-        <div class="respaldo">
-            Esta página confirma en línea lo que dice el papel.
+        <footer class="respaldo">
+            <span>Esta página confirma en línea lo que dice el papel.</span>
             {{ marcas.firma_producto(marca) }}
-        </div>
+        </footer>
     </div>
 {% endblock %}

@@ -32,11 +32,11 @@
         .previsualizacion { position: sticky; top: 1.5rem; }
         .marco-previo { padding: 1rem; border-bottom: 1px solid var(--linea-suave); }
         .marco-previo:last-child { border-bottom: none; }
-        .marco-titulo { font-size: 0.8125rem; color: var(--acero); margin-bottom: 0.6rem; }
+        .marco-titulo { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acero-claro); margin-bottom: 0.6rem; }
 
         .previo-rail {
-            background: var(--grafito); border-radius: var(--radio); padding: 0.9rem;
-            display: flex; align-items: center; gap: 0.65rem; color: #fff; font-weight: 600; font-size: 0.875rem;
+            background: var(--superficie-2); border: 1px solid var(--linea); border-radius: var(--radio); padding: 0.85rem;
+            display: flex; align-items: center; gap: 0.65rem; color: var(--tinta); font-weight: 700; font-size: 0.875rem;
         }
         .previo-rail .nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -45,10 +45,10 @@
         }
         .previo-verificacion .emisor { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem; font-size: 0.8125rem; }
         .previo-verificacion .estado {
-            background: var(--valido-fondo); color: #05593B;
-            padding: 0.7rem 0.8rem; font-size: 0.8125rem; font-weight: 600;
+            background: var(--valido-fondo); color: var(--valido);
+            padding: 0.75rem 0.8rem; font-size: 0.9375rem; font-weight: 800; letter-spacing: -0.01em;
             display: flex; align-items: center; gap: 0.5rem;
-            border-top: 1px solid var(--linea-suave);
+            border-top: 3px double currentColor;
         }
 
         .previo-botones { display: flex; gap: 0.5rem; padding-top: 0.2rem; }

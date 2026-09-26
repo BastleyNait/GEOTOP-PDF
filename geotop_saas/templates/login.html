@@ -5,38 +5,47 @@
 {% block title %}Entrar · {{ branding.company_name }}{% endblock %}
 
 {% block estilos %}
-        .acceso { max-width: 410px; margin: 0 auto; padding: 7vh 1.25rem 3rem; }
+        main { padding: 0; }
+        .acceso { max-width: 420px; margin: 0 auto; padding: max(1.5rem, 9vh) 1rem 3rem; }
 
-        .acceso-marca { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; margin-bottom: 1.75rem; text-align: center; }
-        .acceso-marca .nombre { font-size: 1.125rem; font-weight: 600; }
-
-        .acceso-caja { background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio-grande); padding: 1.6rem; }
-        .acceso-caja h1 { font-size: 1.125rem; margin-bottom: 0.35rem; }
-        .acceso-caja .intro { color: var(--acero); font-size: 0.875rem; margin-bottom: 1.3rem; }
-
-        .escala-superior {
-            height: 3px;
-            border-radius: 3px 3px 0 0;
-            margin: -1.6rem -1.6rem 1.4rem;
-            background: repeating-linear-gradient(to right, var(--primario) 0 14px, transparent 14px 22px);
+        .acceso-caja {
+            background: var(--superficie);
+            border-radius: var(--radio-grande);
+            box-shadow: var(--sombra-hoja);
         }
+
+        /* Cabecera de documento: quién emite y qué es esta hoja */
+        .acceso-cabecera {
+            display: flex; align-items: center; gap: 0.8rem;
+            padding: 1.25rem 1.5rem 1.1rem;
+            border-bottom: 3px double var(--tinta);
+        }
+        .acceso-cabecera .nombre { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+        .acceso-cabecera .rotulo { margin-top: 0.2rem; }
+
+        .acceso-cuerpo { padding: 1.4rem 1.5rem 1.5rem; }
+        .acceso-cuerpo h1 { font-size: 1.375rem; margin-bottom: 0.3rem; }
+        .acceso-cuerpo .intro { color: var(--acero); font-size: 0.875rem; margin-bottom: 1.3rem; }
+        .acceso-cuerpo .btn { width: 100%; min-height: 44px; font-size: 0.9375rem; margin-top: 0.3rem; }
 
         .datos-cuenta { border-top: 1px solid var(--linea-suave); margin-top: 1.3rem; padding-top: 1.3rem; }
 
-        .acceso-pie { display: flex; justify-content: center; margin-top: 1.75rem; }
+        .acceso-pie { display: flex; justify-content: center; margin-top: 1.5rem; }
         .acceso-pie .firma-producto { border: none; margin: 0; padding: 0; color: var(--acero); }
         .acceso-pie .firma-producto:hover { color: var(--tinta); }
 {% endblock %}
 
 {% block contenido %}
     <div class="acceso">
-        <div class="acceso-marca">
-            {{ marcas.logo_empresa(branding, 46) }}
-            <span class="nombre">{{ branding.company_name }}</span>
-        </div>
-
         <div class="acceso-caja">
-            <div class="escala-superior" aria-hidden="true"></div>
+            <div class="acceso-cabecera">
+                {{ marcas.logo_empresa(branding, 40) }}
+                <div>
+                    <div class="nombre">{{ branding.company_name }}</div>
+                    <span class="rotulo">Sistema de certificados</span>
+                </div>
+            </div>
+            <div class="acceso-cuerpo">
 
             {% if migracion %}
                 <h1>Crea tu cuenta de administrador</h1>
@@ -85,7 +94,7 @@
                     </div>
 
                     <input type="hidden" name="siguiente" value="{{ siguiente }}">
-                    <button type="submit" class="btn btn-primario" style="width:100%;">Crear cuenta y entrar</button>
+                    <button type="submit" class="btn btn-primario">Crear cuenta y entrar</button>
                 {% else %}
                     <div class="campo">
                         <label for="email">Correo</label>
@@ -98,9 +107,10 @@
                                autocomplete="current-password" spellcheck="false" required>
                     </div>
                     <input type="hidden" name="siguiente" value="{{ siguiente }}">
-                    <button type="submit" class="btn btn-primario" style="width:100%;">Entrar</button>
+                    <button type="submit" class="btn btn-primario">Entrar</button>
                 {% endif %}
             </form>
+            </div>
         </div>
 
         <div class="acceso-pie">{{ marcas.firma_producto(marca) }}</div>

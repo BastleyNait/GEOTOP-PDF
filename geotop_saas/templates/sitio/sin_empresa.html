@@ -1,0 +1,38 @@
+{% import "_marca.html" as marcas %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Dirección no encontrada · {{ marca.name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/certinube.svg') }}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&display=swap">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Libre Franklin', system-ui, sans-serif; background: #F2F2EF; color: #141B24; -webkit-font-smoothing: antialiased; }
+        .caja { max-width: 460px; margin: max(1.5rem, 12vh) auto 3rem; padding: 0 1rem; }
+        .hoja { background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgba(20,27,36,.12), 0 1px 2px rgba(20,27,36,.06), 0 8px 22px -12px rgba(20,27,36,.2); }
+        .cabecera { display: flex; align-items: center; gap: .55rem; padding: 1.1rem 1.4rem 1rem; border-bottom: 3px double #141B24; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; --marca-punto: #1F4E8C; }
+        .cuerpo { padding: 1.4rem; }
+        h1 { font-size: 1.5rem; line-height: 1.15; letter-spacing: -.02em; margin-bottom: .6rem; }
+        p { color: #4A5561; line-height: 1.55; }
+        p + p { margin-top: .6rem; }
+        a { color: #1F4E8C; font-weight: 600; text-underline-offset: .2em; }
+    </style>
+</head>
+<body>
+    <main class="caja">
+        <div class="hoja">
+            <div class="cabecera" translate="no">{{ marcas.simbolo_producto(22) }} {{ marca.name }}</div>
+            <div class="cuerpo">
+                <h1>No hay ninguna empresa en esta dirección</h1>
+                <p>Revise que la dirección esté bien escrita. Si llegó aquí escaneando el QR de un certificado, comuníquese con la empresa que lo emitió.</p>
+                <p><a href="{{ url_for('sitio.producto') }}">Conocer {{ marca.name }}</a></p>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -7,11 +7,12 @@
   donde funciona como respaldo de confianza.
 #}
 
+{#  Símbolo de Certinube: el patrón de posición de un código QR, que es la
+    promesa del producto (lo que se escanea para comprobar el original). #}
 {% macro simbolo_producto(tamano=28) -%}
 <svg width="{{ tamano }}" height="{{ tamano }}" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
-    <rect x="9.25" y="4.25" width="19.5" height="19.5" rx="5.25" stroke="currentColor" stroke-width="2.5"/>
-    <rect x="15.5" y="10.5" width="7" height="7" rx="2" fill="var(--marca-punto, #E0A82E)"/>
-    <path d="M2.5 9.5h4M2.5 16h4M2.5 22.5h4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+    <rect x="2.5" y="2.5" width="27" height="27" rx="4" stroke="currentColor" stroke-width="3"/>
+    <rect x="9.5" y="9.5" width="13" height="13" rx="1.5" fill="var(--marca-punto, #1F4E8C)"/>
 </svg>
 {%- endmacro %}
 
@@ -32,7 +33,7 @@
 
 {#  Firma del producto: "Certinube". En la página de verificación es el sello
     de confianza para quien escanea el QR; en el panel es una firma discreta. #}
-{% macro firma_producto(marca, enlace=true, tamano=20) -%}
+{% macro firma_producto(marca, enlace=true, tamano=18) -%}
     {%- set contenido -%}
         {{ simbolo_producto(tamano) }}
         <span class="firma-producto-texto" translate="no">{{ marca.name }}</span>
@@ -42,4 +43,38 @@
     {%- else -%}
         <span class="firma-producto">{{ contenido }}</span>
     {%- endif -%}
+{%- endmacro %}
+
+{#  Sello de estado: un sello de goma circular, como el que se estampa sobre
+    un certificado físico. estado: 'valido' | 'anulado' | 'desconocido'.
+    El texto del borde se ajusta solo a la circunferencia (textLength). #}
+{% macro sello(estado='valido', tamano=120, id='sello', arriba=none) -%}
+    {%- set textos = {
+        'valido': 'CERTIFICADO VÁLIDO · VERIFICADO EN LÍNEA ·',
+        'anulado': 'CERTIFICADO ANULADO · SIN VALIDEZ ·',
+        'desconocido': 'NO REGISTRADO · CONSULTE AL EMISOR ·',
+    } -%}
+    {%- set etiquetas = {
+        'valido': 'Sello: certificado válido',
+        'anulado': 'Sello: certificado anulado',
+        'desconocido': 'Sello: certificado no registrado',
+    } -%}
+<svg class="sello sello-{{ estado }}" width="{{ tamano }}" height="{{ tamano }}" viewBox="0 0 120 120" role="img" aria-label="{{ etiquetas[estado] }}">
+    <defs>
+        <path id="{{ id }}-arco" d="M 60,60 m -45,0 a 45,45 0 1,1 90,0 a 45,45 0 1,1 -90,0"/>
+    </defs>
+    <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <circle cx="60" cy="60" r="52.5" fill="none" stroke="currentColor" stroke-width="1"/>
+    <circle cx="60" cy="60" r="33" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text fill="currentColor" font-family="Libre Franklin, sans-serif" font-size="9.2" font-weight="700" letter-spacing="1">
+        <textPath href="#{{ id }}-arco" textLength="278" lengthAdjust="spacing">{{ arriba or textos[estado] }}</textPath>
+    </text>
+    {%- if estado == 'valido' %}
+    <path d="M45 61 l10 10 l21 -23" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    {%- elif estado == 'anulado' %}
+    <path d="M47 47 l26 26 M73 47 l-26 26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+    {%- else %}
+    <text x="60" y="72" text-anchor="middle" fill="currentColor" font-family="Libre Franklin, sans-serif" font-size="34" font-weight="800">?</text>
+    {%- endif %}
+</svg>
 {%- endmacro %}

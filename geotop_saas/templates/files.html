@@ -17,14 +17,14 @@
 
         .carpetas-cabecera { padding: 1rem 1rem 0.8rem; border-bottom: 1px solid var(--linea-suave); }
         .carpetas-titulo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
-        .carpetas-titulo h2 { font-size: 0.875rem; color: var(--acero); font-weight: 600; }
+        .carpetas-titulo h2 { font-size: 0.6875rem; color: var(--acero); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 
         .buscador { position: relative; }
         .buscador i { position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%); color: var(--acero-claro); font-size: 0.8125rem; pointer-events: none; }
         .buscador input {
             width: 100%; padding: 0.5rem 0.75rem 0.5rem 2rem;
             border: 1px solid var(--linea); border-radius: var(--radio-chico);
-            font-size: 0.875rem; background: var(--papel);
+            font-size: 0.875rem; background: var(--superficie); min-height: 36px;
         }
         .buscador input:focus { outline: none; border-color: var(--acento); background: var(--superficie); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); }
         .buscador .limpiar { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--acero-claro); cursor: pointer; padding: 0.3rem 0.45rem; border-radius: var(--radio-chico); }
@@ -36,11 +36,11 @@
             display: flex; align-items: center; gap: 0.6rem;
             padding: 0.55rem 0.7rem;
             border-radius: var(--radio-chico);
-            color: var(--tinta); font-size: 0.875rem;
-            border-left: 2px solid transparent;
+            color: var(--acero); font-size: 0.875rem;
+            transition: background-color .12s ease, color .12s ease;
         }
-        .carpeta:hover { background: var(--linea-suave); text-decoration: none; }
-        .carpeta[aria-current="page"] { background: var(--info-fondo); border-left-color: var(--primario); font-weight: 600; }
+        .carpeta:hover { background: var(--superficie-2); color: var(--tinta); text-decoration: none; }
+        .carpeta[aria-current="page"] { background: var(--superficie); color: var(--tinta); font-weight: 600; box-shadow: 0 0 0 1px var(--linea), 0 1px 2px rgba(20, 27, 36, .06); }
         .carpeta i { color: var(--acero-claro); width: 1rem; text-align: center; font-size: 0.8125rem; }
         .carpeta[aria-current="page"] i { color: var(--acento); }
         .carpeta .nombre { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
@@ -53,7 +53,7 @@
 
         .listado-cabecera { padding: 1rem 1.3rem; border-bottom: 1px solid var(--linea-suave); display: flex; flex-direction: column; gap: 0.85rem; }
         .listado-titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-        .listado-titulo h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+        .listado-titulo h1 { font-size: 1.375rem; overflow-wrap: anywhere; }
         .listado-titulo .detalle { font-size: 0.8125rem; color: var(--acero); margin-top: 0.15rem; }
 
         .herramientas { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
@@ -61,40 +61,42 @@
         .orden { display: flex; align-items: center; gap: 0.4rem; }
         .orden label { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; }
         .orden select, .orden button {
-            padding: 0.5rem 0.65rem; border: 1px solid var(--linea); border-radius: var(--radio-chico);
+            min-height: 36px; padding: 0.45rem 0.65rem; border: 1px solid var(--linea); border-radius: var(--radio);
             background: var(--superficie); font-size: 0.8125rem; cursor: pointer;
         }
-        .orden button:hover, .orden select:hover { background: var(--linea-suave); }
+        .orden button:hover, .orden select:hover { background: var(--superficie-2); border-color: #B9C0C6; }
 
         .listado { flex: 1; overflow-y: auto; min-height: 0; }
 
         .fila, .fila-encabezado {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 96px 156px auto;
+            grid-template-columns: minmax(0, 1fr) max-content max-content auto;
             align-items: center; gap: 1rem;
             padding: 0.7rem 1.3rem;
         }
 
         .fila-encabezado {
             position: sticky; top: 0; z-index: 2;
-            background: var(--papel);
+            background: var(--superficie-2);
             border-bottom: 1px solid var(--linea);
-            font-size: 0.8125rem; font-weight: 600; color: var(--acero);
+            font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--acero);
         }
 
         /* El encabezado pegajoso no debe tapar la fila que recibe el foco */
         .fila { border-bottom: 1px solid var(--linea-suave); scroll-margin-top: 3rem; }
-        .fila:hover { background: #FBFCFD; }
+        .fila:hover { background: #FAFAF8; }
 
         .documento { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
         .documento .icono {
-            flex-shrink: 0; width: 34px; height: 34px; border-radius: var(--radio-chico);
-            background: var(--anulado-fondo); color: var(--anulado);
+            flex-shrink: 0; width: 30px; height: 36px; border-radius: 2px;
+            background: var(--superficie); color: var(--acero); border: 1px solid var(--linea);
+            box-shadow: 2px 2px 0 -1px var(--superficie), 2px 2px 0 0 var(--linea);
             display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
         }
-        .documento .nombre { font-size: 0.875rem; font-weight: 500; color: var(--tinta); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .documento > div, .documento > span:not(.icono) { min-width: 0; flex: 1; }
+        .documento .nombre { font-size: 0.875rem; font-weight: 600; color: var(--tinta); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.3; }
         .documento .carpeta-origen { font-size: 0.75rem; color: var(--acero); margin-top: 0.1rem; }
-        .peso, .fecha { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; }
+        .peso, .fecha { font-size: 0.8125rem; color: var(--acero); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
         .acciones-fila { display: flex; gap: 0.3rem; justify-content: flex-end; }
         .accion {
@@ -104,13 +106,13 @@
             background: none; color: var(--acero);
             transition: background-color .12s ease, color .12s ease;
         }
-        .accion:hover { background: var(--linea-suave); color: var(--tinta); text-decoration: none; }
+        .accion:hover { background: var(--superficie-2); color: var(--tinta); text-decoration: none; }
         .accion-ver { background: var(--superficie); border-color: var(--linea); color: var(--tinta); }
         .accion-borrar:hover { background: var(--anulado-fondo); color: var(--anulado); }
 
         .cargando { text-align: center; padding: 1.2rem; color: var(--acero); font-size: 0.8125rem; }
 
-        @media (max-width: 1280px) {
+        @media (max-width: 1560px) {
             .accion .texto { display: none; }
             .accion-ver .texto { display: inline; }
         }

@@ -109,8 +109,8 @@
                             {% if firma.certificado.error %}
                                 <tr><th scope="row">Problema</th><td>{{ firma.certificado.error }}</td></tr>
                             {% else %}
-                                <tr><th scope="row">Titular</th><td>{{ firma.certificado.subject }}</td></tr>
-                                <tr><th scope="row">Emisor</th><td>{{ firma.certificado.issuer }}</td></tr>
+                                <tr><th scope="row">Titular</th><td>{{ firma.certificado.subject|firmante }}</td></tr>
+                                <tr><th scope="row">Emisor</th><td>{{ firma.certificado.issuer|firmante }}</td></tr>
                                 <tr><th scope="row">Válido hasta</th><td>{{ firma.certificado.valid_until|fecha_larga }}</td></tr>
                             {% endif %}
                         {% endif %}

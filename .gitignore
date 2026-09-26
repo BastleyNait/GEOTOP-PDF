@@ -57,3 +57,8 @@ brag-output-v2/
 banner-output/
 outreach/
 demo-output/
+
+# Impeccable: solo se versionan los tokens y el brief de superficie
+.impeccable/*
+!.impeccable/design.json
+!.impeccable/surfaces/

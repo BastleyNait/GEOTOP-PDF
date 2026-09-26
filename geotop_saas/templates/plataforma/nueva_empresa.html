@@ -3,19 +3,19 @@
 {% block title %}Nueva empresa · Panel de {{ marca.name }}{% endblock %}
 
 {% block estilos %}
-        .encabezado { margin-bottom: 1.5rem; }
-        .encabezado p { color: var(--acero); font-size: 0.9375rem; margin-top: 0.25rem; max-width: 70ch; }
         .seccion { margin-bottom: 1.25rem; }
         .seccion h2 { display: flex; align-items: center; gap: 0.55rem; }
         .seccion h2 i { color: var(--acero-claro); font-size: 0.9rem; }
-        .seccion .descripcion { font-size: 0.8125rem; color: var(--acero); margin-top: 0.2rem; }
+        .seccion .descripcion { font-size: 0.8125rem; color: var(--acero); margin-top: 0.3rem; text-transform: none; letter-spacing: 0; }
         .acciones-alta { display: flex; gap: 0.7rem; flex-wrap: wrap; }
 {% endblock %}
 
 {% block contenido %}
-    <div class="encabezado">
-        <h1>Nueva empresa</h1>
-        <p>Al guardar, la empresa queda lista para entrar y emitir certificados: se crea su primer administrador y se comprueba que su almacenamiento responde.</p>
+    <div class="encabezado-pagina">
+        <div>
+            <h1>Nueva empresa</h1>
+            <p>Al guardar, la empresa queda lista para entrar y emitir certificados: se crea su primer administrador y se comprueba que su almacenamiento responde.</p>
+        </div>
     </div>
 
     {% if error %}

@@ -5,24 +5,29 @@
 {% block title %}Entrar · Panel de {{ marca.name }}{% endblock %}
 
 {% block estilos %}
-        .acceso { max-width: 410px; margin: 0 auto; padding: 6vh 0 3rem; }
-        .acceso-marca { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; margin-bottom: 1.75rem; text-align: center; color: var(--tinta); }
-        .acceso-marca .nombre { font-size: 1.125rem; font-weight: 600; }
-        .acceso-marca small { color: var(--acero); font-size: 0.8125rem; }
-        .acceso-caja { padding: 1.6rem; }
-        .acceso-caja h1 { font-size: 1.125rem; margin-bottom: 0.35rem; }
-        .acceso-caja .intro { color: var(--acero); font-size: 0.875rem; margin-bottom: 1.3rem; }
+        main { padding-top: 0; }
+        .acceso { max-width: 420px; margin: 0 auto; padding: max(1.5rem, 9vh) 0 3rem; }
+        .acceso-caja { border: none; box-shadow: var(--sombra-hoja); }
+        .acceso-cabecera { display: flex; align-items: center; gap: 0.7rem; padding: 1.2rem 1.5rem 1.05rem; border-bottom: 3px double var(--tinta); }
+        .acceso-cabecera .nombre { font-size: 1.125rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+        .acceso-cabecera .rotulo { margin-top: 0.15rem; }
+        .acceso-cuerpo { padding: 1.4rem 1.5rem 1.5rem; }
+        .acceso-cuerpo h1 { font-size: 1.375rem; margin-bottom: 0.3rem; }
+        .acceso-cuerpo .intro { color: var(--acero); font-size: 0.875rem; margin-bottom: 1.3rem; }
+        .acceso-cuerpo .btn { width: 100%; min-height: 44px; font-size: 0.9375rem; margin-top: 0.3rem; }
 {% endblock %}
 
 {% block contenido %}
     <div class="acceso">
-        <div class="acceso-marca">
-            {{ marcas.simbolo_producto(40) }}
-            <span class="nombre">{{ marca.name }}</span>
-            <small>{{ marca.tagline }}</small>
-        </div>
-
         <div class="tarjeta acceso-caja">
+            <div class="acceso-cabecera">
+                {{ marcas.simbolo_producto(30) }}
+                <div>
+                    <div class="nombre" translate="no">{{ marca.name }}</div>
+                    <span class="rotulo">Panel de plataforma</span>
+                </div>
+            </div>
+            <div class="acceso-cuerpo">
             {% if migracion %}
                 <h1>Crea la cuenta de plataforma</h1>
                 <p class="intro">
@@ -62,7 +67,7 @@
                                spellcheck="false" minlength="8" required>
                     </div>
                     <input type="hidden" name="siguiente" value="{{ siguiente }}">
-                    <button type="submit" class="btn btn-primario" style="width:100%;">Crear cuenta y entrar</button>
+                    <button type="submit" class="btn btn-primario">Crear cuenta y entrar</button>
                 {% else %}
                     <div class="campo">
                         <label for="email">Correo</label>
@@ -75,9 +80,10 @@
                                spellcheck="false" required>
                     </div>
                     <input type="hidden" name="siguiente" value="{{ siguiente }}">
-                    <button type="submit" class="btn btn-primario" style="width:100%;">Entrar</button>
+                    <button type="submit" class="btn btn-primario">Entrar</button>
                 {% endif %}
             </form>
+            </div>
         </div>
     </div>
 {% endblock %}

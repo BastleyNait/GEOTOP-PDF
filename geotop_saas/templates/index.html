@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_marca.html" as marcas %}
 
 {% block title %}Emitir certificado · {{ branding.company_name }}{% endblock %}
 
@@ -6,17 +7,18 @@
         .emision { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
 
         .zona {
-            border: 1.5px dashed var(--linea);
+            border: 1.5px dashed #B9C0C6;
             border-radius: var(--radio);
-            background: #FCFDFD;
-            padding: 2.75rem 1.5rem;
+            background: var(--superficie-2);
+            padding: 3.25rem 1.5rem;
             text-align: center;
             cursor: pointer;
             transition: border-color .13s ease, background-color .13s ease;
         }
         .zona:hover, .zona.encima { border-color: var(--acento); background: var(--info-fondo); }
-        .zona i { font-size: 1.6rem; color: var(--acero-claro); margin-bottom: 0.75rem; display: block; }
-        .zona strong { display: block; font-size: 0.9375rem; margin-bottom: 0.25rem; }
+        .zona i { font-size: 1.5rem; color: var(--acero); margin-bottom: 0.8rem; display: block; }
+        .zona:hover i, .zona.encima i { color: var(--acento); }
+        .zona strong { display: block; font-size: 1rem; font-weight: 700; margin-bottom: 0.3rem; }
         .zona span { color: var(--acero); font-size: 0.875rem; }
 
         .archivos { list-style: none; margin-top: 1.1rem; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -36,17 +38,25 @@
         .opciones { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; margin-top: 1.3rem; }
         .opciones .campo { flex: 1; min-width: 200px; margin-bottom: 0; }
 
-        .barra { height: 5px; background: var(--linea-suave); border-radius: 999px; overflow: hidden; margin-top: 1.2rem; }
+        .barra { height: 4px; background: var(--linea-suave); border-radius: 2px; overflow: hidden; margin-top: 1.2rem; }
         .barra span { display: block; height: 100%; width: 0; background: var(--acento); transition: width .25s ease; }
 
         /* Resultado */
         .resultado-codigo {
-            display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap;
-            padding: 0.9rem 1rem; margin-bottom: 1.1rem;
-            background: var(--valido-fondo); border: 1px solid #BCE3D1; border-radius: var(--radio);
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            padding: 1rem 1.1rem; margin-bottom: 1.1rem;
+            background: var(--valido-fondo); border: 1px solid var(--valido-filete); border-radius: var(--radio);
+            color: var(--valido);
         }
-        .resultado-codigo .etiqueta-campo { font-size: 0.8125rem; color: #05593B; }
-        .resultado-codigo .valor { font-size: 1.05rem; font-weight: 600; letter-spacing: 0.06em; color: #05593B; }
+        .resultado-codigo .etiqueta-campo { display: block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #0F5234; }
+        .resultado-codigo .titulo-listo { display: block; font-size: 1.125rem; font-weight: 800; color: #0F5234; margin-bottom: 0.3rem; }
+        .resultado-codigo .valor { font-size: 1.125rem; font-weight: 600; letter-spacing: 0.08em; color: var(--tinta); }
+        .resultado-codigo .sello { transform: rotate(-9deg); animation: estampar .42s var(--curva) both; }
+        @keyframes estampar {
+            from { opacity: 0; transform: rotate(-16deg) scale(1.35); }
+            60%  { opacity: 1; transform: rotate(-8deg) scale(.96); }
+            to   { opacity: 1; transform: rotate(-9deg) scale(1); }
+        }
 
         .enlace-verificacion {
             display: block; padding: 0.7rem 0.85rem; margin-bottom: 1.1rem;
@@ -116,8 +126,11 @@
 
                 <div id="resultado" hidden>
                     <div class="resultado-codigo">
-                        <span class="etiqueta-campo">Código de verificación</span>
-                        <span class="valor mono" id="codigoCertificado" translate="no"></span>
+                        <div>
+                            <span class="titulo-listo">Certificado emitido</span>
+                            <span class="valor mono" id="codigoCertificado" translate="no"></span>
+                        </div>
+                        {{ marcas.sello('valido', 76, 'sello-emision') }}
                     </div>
 
                     <p style="font-size:.875rem;color:var(--acero);margin-bottom:.4rem;">
